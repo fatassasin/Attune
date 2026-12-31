@@ -12,7 +12,7 @@ for want in 'iPad Pro' 'iPhone'; do
   xcrun simctl bootstatus "$device" -b
   xcrun simctl install "$device" "$app"
   xcrun simctl privacy "$device" grant microphone "$id"
-  shot() { SIMCTL_CHILD_DEMO="$2" xcrun simctl launch --terminate-running-process "$device" "$id" >/dev/null; sleep "${3:-6}"; xcrun simctl io "$device" screenshot "shots/$name-$1.png"; }
+  shot() { SIMCTL_CHILD_DEMO="$2" xcrun simctl launch --terminate-running-process "$device" "$id" >/dev/null; sleep "${3:-9}"; xcrun simctl io "$device" screenshot "shots/$name-$1.png"; }
   shot home "1" 15
   shot fall "Attune.state.pref.theme='t1';Attune.state.pref.mode='B';Attune.open('ode');Attune.seek(8)" 8
   shot sheet "Attune.state.pref.theme='t2';Attune.state.pref.mode='C';Attune.open('elise');Attune.seek(3)"

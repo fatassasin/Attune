@@ -145,7 +145,7 @@ canvas{touch-action:none}
 
 .ib{flex:none}.lcd{text-align:left;display:block}.lcd b{overflow:hidden;text-overflow:ellipsis}
 .kb .k.r,.kb .k.l,.kb .k.ok{font-size:var(--kf,22px)}.kb .k.b.r em,.kb .k.b.l em{font-size:var(--bf,15px)}.kb .k.w em{white-space:pre;text-align:center;line-height:.95}
-.kb .k{touch-action:none}.kb.thin .k.w{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35)}.kb.thin .k:not(.r):not(.l):not(.bad) em{font-size:9px}
+.kb{will-change:transform;isolation:isolate}.kb .k{touch-action:none}.kb.thin .k.w{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35)}.kb.thin .k:not(.r):not(.l):not(.bad) em{font-size:9px}
 .pad .t1 .spd,.pad .t2 .spd{font-variant-numeric:tabular-nums}
 .pad .lcd{max-width:300px}.ph .lcd{max-width:230px}
 .ph .con{padding:0 max(18px,calc(var(--sr) - 8px)) 0 max(18px,var(--sl))}

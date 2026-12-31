@@ -108,7 +108,7 @@ function range(P) { /* show the usual keys; widen or move only when the song nee
   for (let i = 0; white(hi) - white(lo) < n && i < 60; i++) if (i % 2 ? hi < 108 : lo <= 21) hi = Math.min(108, wh(hi, 1)); else lo = Math.max(21, wh(lo, -1)); return [lo, hi];
 }
 function layout() {
-  const W = innerWidth, H = innerHeight, P = Math.min(W, H) >= 600; home.classList.toggle('wide', W >= 700); play.className = (P ? 'pad' : 'ph') + (free ? ' free' : '') + (W < (P ? 1100 : 640) ? ' slim' : ''); if (play.hidden) return;
+  const { clientWidth: W, clientHeight: H } = document.documentElement, P = Math.min(W, H) >= 600; home.classList.toggle('wide', W >= 700); play.className = (P ? 'pad' : 'ph') + (free ? ' free' : '') + (W < (P ? 1100 : 640) ? ' slim' : ''); if (play.hidden) return;
   const cs = getComputedStyle(document.documentElement), px = n => parseFloat(cs.getPropertyValue(n)) || 0, w = kb.clientWidth, [lo, hi] = range(P), a = white(lo), kw = w / (white(hi) - a + 1), k = pref.theme, c = canvas, con = $('.con');
   kb.textContent = ''; kb.style.setProperty('--kf', Math.max(9, Math.min(22, kw * 0.56)) + 'px'); kb.style.setProperty('--bf', Math.max(8, Math.min(15, kw * 0.42)) + 'px'); kb.classList.toggle('thin', kw < 24);
   view = { P, k, x: c.getContext('2d'), w: stage.clientWidth, h: stage.clientHeight, keys: new Map(), sl: Math.max(P ? 0 : 30, px('--sl')), sr: Math.max(P ? 0 : 26, px('--sr')), ins: k === 't2' ? con.offsetTop + con.offsetHeight + (P ? 12 : 10) : 0, flip: -1e4 };
@@ -119,7 +119,7 @@ function render() { const v = view, x = v.x; x.setTransform(v.q, 0, 0, v.q, 0, 0
 
 let last = performance.now(), dragging = null;
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(0.12, (now - last) / 1000); last = now; if (play.hidden || !view) return;
+  requestAnimationFrame(frame); const dt = Math.min(0.12, (now - last) / 1000); last = now; if (play.hidden || !view) return; if (stage.clientWidth !== view.w || stage.clientHeight !== view.h) layout();
   if (song && run && !over && !dragging) {
     const g = sc.groups[gi], o = t, v = dt * Song.bpmAt(song, t) / 60 * pref.speed, back = gi ? sc.groups[gi - 1].s : 0;
     if (t < back) t = Math.min(back, t + Math.max(v, (back - t) * dt * 16)); else t = Math.min(g ? g.s : sc.end, t + v); if (o !== t) dirty = true;
@@ -144,7 +144,8 @@ document.addEventListener('click', e => {
   keep(); ui();
 });
 $('#other').onchange = e => { pref.other = e.target.checked; keep(); }; $('#file').onchange = async e => { const f = e.target.files[0]; if (f) addMidi(f.name, new Uint8Array(await f.arrayBuffer())); e.target.value = ''; };
-let sizer; addEventListener('resize', () => { clearTimeout(sizer); sizer = setTimeout(layout, 60); });
+/* while an iPhone turns, sizes and safe areas arrive a little after the resize event */
+let late; const resized = () => { layout(); clearTimeout(late); late = setTimeout(layout, 400); }; addEventListener('resize', resized); new ResizeObserver(resized).observe(document.documentElement);
 window.Attune = { get state() { return { t, gi, hits, bad, run, over, slips, sc, song, free, wanted, view, pref, mic, past }; }, open, leave, press, seek, sound, addMidi, layout, ui, render, frame };
 drawHome(); ui(); layout(); requestAnimationFrame(frame); tell('ready');
 })();

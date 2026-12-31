@@ -61,8 +61,8 @@ function plan(v) { /* where every bar, column, note, rest, accidental and beam g
   const { sc } = st, H = v.h - v.ins, key = [sc, v.w, H, v.P, v.sl, v.sr]; if (v.plan && v.plan.key.every((q, i) => q === key[i])) return v.plan;
   const step = {}; let hiR = 45, loR = BASE[sc.clef.r], hiL = BASE[sc.clef.l] + 8, loL = BASE[sc.clef.l]; const offR = BASE[sc.clef.r], offL = BASE[sc.clef.l]; hiR = offR + 8;
   sc.notes.forEach(n => { const s = Song.spell(n.p, sc.key).step; if (n.h === 'r') { hiR = Math.max(hiR, s); loR = Math.min(loR, s); } else { hiL = Math.max(hiL, s); loL = Math.min(loL, s); } });
-  const up = Math.min(7, Math.max(0, (hiR - offR - 8) / 2 - 1)), dn = Math.min(7, Math.max(0, (offL - loL) / 2 - 1)), D = Math.min(18, Math.max(8.4, 4 + (offR - loR) / 2 + (hiL - offL - 8) / 2 + 2)), pre = 4.2 + 2.6 + (sc.key ? 0.25 : 0) + Math.abs(sc.key) * 0.95;
-  let g = Math.min(H / (D + 9.4 + up + dn), v.P ? 23 : 12.5); const cl = v.P ? 44 : Math.max(30, v.sl + 8), xr = v.w - (v.P ? 36 : Math.max(30, v.sr));
+  let up = Math.min(7, Math.max(0, (hiR - offR - 8) / 2 - 1)), dn = Math.min(7, Math.max(0, (offL - loL) / 2 - 1)); const D = Math.min(18, Math.max(8.4, 4 + (offR - loR) / 2 + (hiL - offL - 8) / 2 + 2)), pre = 4.2 + 2.6 + (sc.key ? 0.25 : 0) + Math.abs(sc.key) * 0.95;
+ const cl = v.P ? 44 : Math.max(30, v.sl + 8), xr = v.w - (v.P ? 36 : Math.max(30, v.sr));
   /* columns, in staff spaces */
   const bars = sc.bars.map((b, i) => ({ b, i, set: new Map([[0, 0]]), items: { r: [], l: [] }, sig: i && (b.num !== sc.bars[i - 1].num || b.den !== sc.bars[i - 1].den) }));
   for (const h of ['r', 'l']) {
@@ -83,6 +83,9 @@ function plan(v) { /* where every bar, column, note, rest, accidental and beam g
     });
   }
   bars.forEach(B => { const os = [...B.set.keys()].sort((a, b) => a - b); let X = 1.5 + (B.sig ? 2.4 : 0); B.col = os.map((o, i) => { X += B.set.get(o); const c = [o, X]; X += Math.max(1.75, 2.35 * Math.pow((os[i + 1] || B.b.d) - o, 0.6)); return c; }); B.col.push([B.b.d, X]); B.w = X; });
+  /* the letters above and below keep clear of stems that point their way */
+  bars.forEach(B => { B.items.r.forEach(q => { if (!q.rest && q.up && q.d < 3.99) up = Math.max(up, Math.min(4, q.heads.at(-1).y - 1.2)); }); B.items.l.forEach(q => { if (!q.rest && !q.up && q.d < 3.99) dn = Math.max(dn, Math.min(4, (q.beam ? 2.9 : 2.5) - q.heads[0].y)); }); });
+  let g = Math.min(H / (D + 9.4 + up + dn), v.P ? 23 : 12.5);
   const widest = Math.max(...bars.map(B => B.w)), room = (xr - cl) / g - pre; if (widest > room) g = Math.max(g * 0.6, (xr - cl) / (widest + pre));
   const avail = xr - cl - pre * g, most = v.P ? 4 : 2, pages = []; let pg = null;
   bars.forEach(B => { if (!pg || pg.bars.length >= most || (pg.w + B.w) * g > avail) pages.push(pg = { bars: [], w: 0 }); pg.bars.push(B); pg.w += B.w; });
