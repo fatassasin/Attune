@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attune 界面设计</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html{scroll-padding-top:60px}
+body{background:#fff;color:#000;font:17px/1.65 "PingFang SC","Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #7d8790;outline-offset:3px}
+.in{max-width:1368px;margin:0 auto;padding:0 24px}
+.top{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid #000}
+.top .in{display:flex;align-items:center;gap:26px;min-height:60px;font-size:15px}
+.top a{color:#000;text-decoration:none;font-weight:600;white-space:nowrap}
+.top a:hover{text-decoration:underline;text-underline-offset:5px}
+.top #auto{margin-left:auto;background:#000;color:#fff;font-weight:700;padding:0 18px;min-height:40px;border-radius:6px;white-space:nowrap}
+section{padding:64px 0 84px}
+.hd{display:grid;grid-template-columns:minmax(230px,.8fr) 2fr;gap:8px 40px;align-items:baseline;margin-bottom:36px}
+h2{font-size:46px;line-height:1.15;font-weight:800}
+.hd p{max-width:44em}
+div.r{display:flex;gap:40px;align-items:flex-start}
+div.r+div.r{margin-top:40px}
+.fit{flex:none;position:relative}
+.dev{position:absolute;left:0;top:0;transform-origin:0 0;background:#060707}
+.dev.pad{width:1238px;height:878px;padding:22px;border-radius:52px}
+.dev.ph{width:876px;height:417px;padding:12px;border-radius:62px}
+.dev.port{width:417px;height:876px;padding:12px;border-radius:62px}
+.scr{position:relative;width:100%;height:100%;overflow:hidden;display:flex;flex-direction:column}
+.pad .scr{border-radius:32px}.ph .scr,.port .scr{border-radius:50px}
+.note{flex:1;min-width:0}
+.note h3{font-size:20px;margin-bottom:14px}
+.demo{display:flex;gap:12px;flex-wrap:wrap}
+.demo div{text-align:center;font-size:14px}
+.demo .k.b{width:44px;height:100px!important;margin-left:auto;margin-right:auto!important}
+.demo{align-items:flex-end}
+.demo .pair{display:grid;grid-template-columns:repeat(4,auto);gap:0 6px;align-items:start;margin-right:18px}.demo .pair p{grid-column:1/5}.demo .pair .k{width:44px}.demo .pair .k.b{width:32px}.note .h2nd{margin-top:22px}
+.demo .k{position:relative!important;display:flex!important;width:60px;height:148px!important;margin-bottom:12px}
+
+/* shared app skeleton */
+.con{display:flex;align-items:center;flex:none;position:relative;z-index:4}
+.info,.ctl{display:flex;align-items:center}
+.lcd{line-height:1.3;white-space:nowrap}
+.lcd b{display:block;font-size:22px}
+.lcd span{font-size:15px}
+.ear{display:inline-flex;align-items:center;gap:8px}
+.ear i{display:inline-flex;gap:2px;align-items:center;height:16px}
+.ear i u{width:3px;height:16px;transform:scaleY(.3);border-radius:2px;background:currentColor}
+.seg{display:flex}
+.seg button,.ib,.spd{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;font-weight:600;font-size:16px}
+.seg svg,.ib svg{width:22px;height:22px;flex:none}
+.stage{flex:1;min-height:0;position:relative}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.kb{position:relative;flex:none;z-index:2}
+.pad .kb{height:240px}.ph .kb{height:124px}
+.k{position:absolute;top:0;display:flex;align-items:flex-end;justify-content:center;touch-action:manipulation;user-select:none;padding:0 0 16px;font-weight:700;font-size:13px;transition:transform .09s,box-shadow .09s,background .09s}
+.k.w{height:100%}.k.b{height:61%;z-index:2;padding-bottom:10px}
+.ph .k{padding-bottom:10px;font-size:11px}
+.k.r,.k.l,.k.ok,.k.bad{font-size:22px;font-weight:800}
+.k em{font-style:normal;line-height:1.1;position:relative;z-index:1}
+.ph .con{height:52px;padding:0 26px 0 58px}
+.ph .lcd b{font-size:15px}.ph .lcd span{font-size:12px}
+.ph .ctl{margin-left:auto}
+.ph .hands,.ph .re,.ph .cnt{display:none}
+.ph .modes button{font-size:13px;gap:5px}.ph .modes svg{width:16px;height:16px}
+.ph .spd{font-size:13px}.ph .ib svg{width:18px;height:18px}
+.lib{padding:66px 24px 30px}
+.lib h4{font-size:36px;line-height:1.2;font-weight:800}
+.lib .lab{font-size:15px;margin:22px 0 12px}
+.lib .modes button{flex:1;flex-direction:column;gap:8px;height:94px}
+.port .lib .modes button{height:94px}
+.lib .modes svg{width:28px;height:28px}
+.songs{flex:1;display:flex;flex-direction:column}
+.song{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;width:100%}
+.song b{font-size:17px;line-height:1.35}.song small{font-size:13px;grid-column:1}
+.song svg{grid-column:2;grid-row:1/3;width:96px;height:34px}
+.imp{height:58px;width:100%;font-weight:700!important;font-size:17px!important}
+
+/* 1 carbon neumorphism */
+body{--wk:#dee0e1;--kr:#fff;--kl:#b0b4b7}
+#t1{background:#232527;color:#eef0f1}
+#t1 .dev{box-shadow:0 0 0 1.5px #3c4043}
+.t1{--b:#26292b;--up:9px 9px 18px #101213,-7px -7px 16px #3b4043,inset 1.5px 1.5px 1px #4d5357,inset -1.5px -1.5px 2px #17191a;--dn:inset 6px 6px 12px #0f1112,inset -4px -4px 10px #3a3f42;background:var(--b);color:#eef0f1}
+.cnt{margin-right:12px}
+.miss .t1 .cnt{display:none}.miss .t1 .st{color:#fff;font-weight:700}
+.t1 .ear,.t1 .cnt,.t1 small,.t1 .lab{color:#adb4b9}
+.t1.pad .con,.pad .t1 .con{height:138px;padding:0 28px;gap:24px}
+.pad .t1 .info{gap:22px}.pad .t1 .ctl{margin-left:auto;gap:22px}
+.pad .t1 .lcd{box-shadow:var(--dn);border-radius:16px;padding:11px 20px;width:262px}
+.t1 .ib,.t1 .seg button,.t1 .imp,.t1 .song{background:linear-gradient(145deg,#34383b,#212426);box-shadow:var(--up);border-radius:16px;transition:box-shadow .12s,color .12s}
+.t1 .ib{width:56px;height:56px;border-radius:50%}
+.t1 .seg{gap:14px}
+.t1 .seg button{height:56px;padding:0 16px;color:#adb4b9}
+.pad .t1 .hands{gap:0;border-radius:16px;box-shadow:var(--up)}
+.pad .t1 .hands button{padding:0 13px;border-radius:0;box-shadow:none}
+.pad .t1 .hands button:first-child{border-radius:16px 0 0 16px}.pad .t1 .hands button:last-child{border-radius:0 16px 16px 0}
+.t1 .seg button[aria-pressed=true],.pad .t1 .hands button[aria-pressed=true]{background:#212426;box-shadow:var(--dn);color:#fff}
+.t1 .ib:active,.t1 .seg button:active,.t1 .imp:active,.t1 .song:active{box-shadow:var(--dn)}
+.t1 .pl{background:linear-gradient(145deg,#fff,#d5d9dc);color:#17191a}
+.pad .t1 .pl{width:70px;height:70px}
+.pad .t1 .spd{flex-direction:column;gap:7px;font-size:14px}
+.t1 .knob{display:none}
+.pad .t1 .knob{display:block;width:72px;height:72px;border-radius:50%;background:linear-gradient(145deg,#34383b,#1f2224);box-shadow:var(--up),inset 1px 1px 1px #4a4f53;position:relative;transform:rotate(var(--rot));transition:transform .15s}
+.t1 .knob::after{content:"";position:absolute;left:50%;top:9px;width:4px;height:17px;margin-left:-2px;border-radius:2px;background:#fff}
+.pad .t1 .stage{margin:0 28px;border-radius:20px 20px 0 0;box-shadow:var(--dn);background:#212426;overflow:hidden}
+.pad .t1 .kb{margin:0 28px 24px;height:246px}
+.t1 .kb{background:#08090a}
+.t1 .k.w{border-radius:4px 4px 11px 11px;background:linear-gradient(color-mix(in srgb,var(--wk),#000 7%),var(--wk));box-shadow:inset 0 -13px 0 color-mix(in srgb,var(--wk),#000 30%),inset 0 -15px 2px color-mix(in srgb,var(--wk),#fff 55%),inset 2px 0 3px color-mix(in srgb,var(--wk),#fff 45%),inset -2px 0 3px color-mix(in srgb,var(--wk),#000 20%);color:#1b1b1a;padding-bottom:26px}
+.t1 .k.b{border-radius:2px 2px 8px 8px;background:linear-gradient(95deg,#2b2e30,#0b0c0d 34%,#101213);box-shadow:inset 0 -11px 0 #020202,inset 0 -12.5px 0 #6a7176,inset 1.5px 0 1px #50565a,0 0 0 2px var(--wk),6px 8px 9px rgba(0,0,0,.5);color:#fff}
+.ph .t1 .k.w{padding-bottom:19px}
+.t1 .k.w.r,.t1 .k.w.l{background:var(--kc)}.t1 .k.b.r,.t1 .k.b.l{background:var(--kc);color:#111314;padding-bottom:18px;box-shadow:inset 0 -11px 0 color-mix(in srgb,var(--kc),#000 30%),inset 0 -12.5px 1px color-mix(in srgb,var(--kc),#fff 55%),0 0 0 2px #0b0c0d,6px 8px 9px rgba(0,0,0,.5)}.ph .t1 .k.b.r,.ph .t1 .k.b.l{padding-bottom:16px}
+.t1 .k.w.ok,.t1 .k.bad{transform:translateY(5px);background:color-mix(in srgb,var(--wk),#000 var(--dim,24%));box-shadow:inset 0 9px 13px rgba(0,0,0,.42),inset 0 -3px 0 color-mix(in srgb,var(--wk),#000 45%)}.t1 .k.b.ok{transform:translateY(4px);background:color-mix(in srgb,var(--kc),#000 var(--dim));box-shadow:inset 0 8px 10px rgba(0,0,0,.5),inset 0 -3px 0 color-mix(in srgb,var(--kc),#000 45%),0 0 0 2px #0b0c0d}
+.k.bad em{background:#fff;color:#000}
+.ph .t1 .ib{width:38px;height:38px}.ph .t1 .seg{gap:9px}.ph .t1 .seg button{height:36px;padding:0 11px;border-radius:11px}
+.ph .t1 .ctl{gap:13px}.ph .t1 .info{gap:14px}.ph .t1{--up:5px 5px 10px #101213,-4px -4px 9px #3b4043,inset 1px 1px 1px #4d5357,inset -1px -1px 1px #17191a;--dn:inset 3px 3px 7px #141617,inset -3px -3px 6px #35393c}
+.ph .t1 .stage{box-shadow:var(--dn);background:#212426}
+.t1 .songs{gap:16px}.t1 .song{padding:12px 16px}.t1 .song.on{box-shadow:var(--dn);background:#212426}
+.t1 .imp{background:linear-gradient(145deg,#fff,#d5d9dc);color:#17191a;margin-top:22px}
+
+/* 2 liquid glass */
+#t2{background:#dfe2e4}
+.t2{background:radial-gradient(60% 70% at 12% 8%,#fff,transparent),radial-gradient(48% 60% at 86% 20%,#8d959b,transparent),radial-gradient(60% 60% at 60% 92%,#aab1b6,transparent),radial-gradient(40% 50% at 28% 70%,#f6f7f8,transparent),#cfd4d7;color:#0b0c0d}
+.t2 .con,.t2 .ib,.t2 .seg,.t2 .spd,.t2 .song,.t2 .kb,#t2 .demo .k{--g:rgba(255,255,255,.46)}
+.pad .t2 .con{position:absolute;left:24px;right:24px;top:22px;gap:14px;z-index:6}
+.pad .t2 .info,.pad .t2 .ctl{gap:12px}.pad .t2 .ctl{margin-left:auto}
+.t2 .ib,.t2 .seg,.t2 .lcd,.t2 .spd,.t2 .song,.port .t2 .modes button{background:var(--g,rgba(255,255,255,.46));backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);box-shadow:inset 1.5px 1.5px 1px rgba(255,255,255,.95),inset -1.5px -1.5px 1px rgba(255,255,255,.55),inset 0 0 12px rgba(255,255,255,.4),0 8px 22px rgba(30,36,40,.2)}
+.t2 .ib{width:58px;height:58px;border-radius:50%}
+.pad .t2 .lcd{height:58px;border-radius:29px;padding:4px 26px;min-width:236px}.pad .t2 .lcd b{font-size:19px}
+.t2 .cnt{display:none}
+.t2 .seg{border-radius:29px;padding:5px;height:58px}
+.t2 .seg button{border-radius:24px;padding:0 17px;transition:background .2s}
+.pad .t2 .hands button{padding:0 14px}
+.t2 .seg button[aria-pressed=true]{background:rgba(10,12,13,.86);color:#fff;box-shadow:inset 1px 1px 1px rgba(255,255,255,.45)}
+.t2 .spd{height:58px;border-radius:29px;padding:0 20px}.t2 .knob{display:none}
+.t2 .ib:active,.t2 .spd:active,.t2 .song:active{transform:scale(1.06)}
+.pad .t2 .stage{margin:0 24px}
+.pad .t2 .kb{margin:0 24px 24px;height:236px}
+.t2 .k.w{border-radius:0 0 13px 13px;background:rgba(214,218,221,.8);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),inset 0 -14px 16px -8px rgba(255,255,255,.95),inset -2px 0 3px rgba(60,70,76,.25),0 5px 10px rgba(30,36,40,.16);color:#3b4348}
+.t2 .k.b{border-radius:0 0 10px 10px;background:linear-gradient(100deg,rgba(62,68,73,.94),rgba(22,25,28,.94) 40%,rgba(30,34,37,.94));box-shadow:inset 1.5px 0 1px rgba(255,255,255,.5),inset -1px 0 1px rgba(255,255,255,.22),inset 0 -9px 9px -6px rgba(255,255,255,.55),0 0 0 2px #e9ebec,0 6px 12px rgba(30,36,40,.4);color:#fff}
+.t2 .k.r,.t2 .k.l{background:var(--kc);color:#111314;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),inset 0 -12px 12px -8px rgba(255,255,255,.8),inset -2px 0 3px rgba(60,70,76,.22),0 6px 14px rgba(30,36,40,.34)}.t2 .k.b.r,.t2 .k.b.l{box-shadow:inset 0 -9px 9px -6px rgba(255,255,255,.7),0 0 0 2px #17191a,0 6px 12px rgba(30,36,40,.4)}
+.t2 .k.ok,.t2 .k.bad{transform:scale(.965);transform-origin:50% 0}.t2 .k.bad{background:rgba(120,130,137,.62)}.t2 .k.ok{background:color-mix(in srgb,var(--kc),#000 var(--dim));box-shadow:inset 0 7px 12px rgba(30,36,40,.42)}
+/* a due key takes its hand's colour, the same one its falling note has */
+.k.r{--kc:var(--kr);--dim:4%}.k.l{--kc:var(--kl);--dim:10%}.k.w.r,.k.w.l{--wk:var(--kc)}
+.k.b.r em,.k.b.l em{white-space:pre;text-align:center;line-height:.95;font-size:15px}
+.k.w.r,.k.w.l{z-index:1}.k.b.r,.k.b.l{z-index:3}
+.k.bad em{border-radius:50%;width:32px;height:32px;line-height:32px;text-align:center;font-size:18px}
+.k.b.bad em{width:22px;height:22px;line-height:22px;font-size:13px}
+.ph .k.w.bad em{width:28px;height:28px;line-height:28px;font-size:16px}
+.ph .t2 .con{position:absolute;left:0;right:0;top:6px;z-index:6}
+.ph .t2 .ib{width:38px;height:38px}.ph .t2 .seg{height:38px;padding:3px}.ph .t2 .seg button{padding:0 12px;border-radius:16px}.ph .t2 .spd{height:38px;padding:0 13px}
+.ph .t2 .info,.ph .t2 .ctl{gap:9px}
+.ph .t2 .lcd{height:38px;border-radius:19px;padding:1px 16px;line-height:1.25}
+.port .t2 .modes{background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;gap:12px;height:auto}
+.port .t2 .modes button{border-radius:26px}
+.port .t2 .modes button[aria-pressed=true]{background:rgba(10,12,13,.86)}
+.t2 .songs{gap:11px}.t2 .song{border-radius:24px;padding:13px 18px}.t2 .song.on{--g:rgba(255,255,255,.72)}
+.t2 .imp{border-radius:29px;background:rgba(10,12,13,.88);color:#fff;box-shadow:inset 1.5px 1.5px 1px rgba(255,255,255,.5),0 10px 24px rgba(0,0,0,.28)}
+
+@media(max-width:900px){div.r,div.r+div.r{flex-direction:column;align-items:center;gap:28px}.hd{grid-template-columns:1fr}h2{font-size:36px}section{padding:44px 0 56px}.top .in{gap:16px;overflow-x:auto}.note{width:100%}}
+@media(max-width:560px){.in{padding:0 14px}.demo{gap:8px}.demo .k{width:56px}.demo div{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="top"><div class="in"><a href="#t1">碳黑新拟物</a><a href="#t2">液态玻璃</a><button id="auto" aria-pressed="false">自动演示</button></div></nav>
+<main id="main"></main>
+<script>
+const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
+/* ---------- content ---------- */
+const HAND={r:'#fff',l:'#b0b4b7'};
+const STY=[
+ ['t1','碳黑新拟物','整台琴像用一块碳黑材料压出来的。按键凸起，按下去会凹进面板，速度是一个能拧的旋钮。底板是碳黑，黑键纯黑，白键是雪灰。左手的音符和要按的键都比雪灰深一档，右手的都比雪灰白一档，键下边写着音名。'],
+ ['t2','液态玻璃','接近 iOS 26 之后的系统外观。音符铺满整块屏幕，控件是浮在上面的玻璃片，音符会从玻璃底下滑过。左手的音符和要按的键深一档，右手的白一档，键下边写着音名。']];
+const SV={A:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M4 20 12 4l8 16M7 15h10"/></svg>',B:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="4.500" height="10" rx="1.500"/><rect x="9.750" y="9" width="4.500" height="12" rx="1.500"/><rect x="16.500" y="5" width="4.500" height="7" rx="1.500"/></svg>',C:'<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="8" cy="18" rx="4.600" ry="3.400" transform="rotate(-18 8 18)"/><path d="M11 17V3h2.200c.5 3.500 5.300 4.500 4.800 9-1.200-2.500-3.300-3-4.800-3.200V17z"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600"><path d="m15 4-8 8 8 8"/></svg>',re:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600"><path d="M5 8.500A8 8 0 1 1 4 13M5 3v6h6"/></svg>',pause:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z"/></svg>',play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>'};
+const MODES=[['A','大字'],['B','瀑布'],['C','乐谱']];
+const modes=`<div class="seg modes">${MODES.map(([k,n])=>`<button data-m="${k}">${SV[k]}${n}</button>`).join('')}</div>`;
+const con=`<div class="con"><div class="info"><button class="ib back" aria-label="返回曲库">${SV.back}</button><div class="lcd"><b>欢乐颂</b><span class="cnt"></span><span class="ear"><i><u></u><u></u><u></u><u></u><u></u></i><span class="st"></span></span></div></div><div class="ctl">${modes}<div class="seg hands"><button data-h="l">左手</button><button data-h="b">双手</button><button data-h="r">右手</button></div><button class="spd" aria-label="改变速度"><i class="knob"></i><span class="spv"></span></button><button class="ib re" aria-label="重来">${SV.re}</button><button class="ib pl"></button></div></div>`;
+const roll=(seed)=>{let o='',y=16;for(let i=0;i<13;i++){y=Math.max(4,Math.min(21,y+((seed*(i+3)*7)%11-5)));o+=`<rect x="${i*7.4}" y="${y}" width="${i%3?5.4:6.4}" height="3.400" rx="1"/>`;if(i%4===0)o+=`<rect x="${i*7.4}" y="29" width="26" height="2.400" rx="1" opacity=".6"/>`}return `<svg viewBox="0 0 96 34" fill="currentColor" aria-hidden="true">${o}</svg>`};
+const SONGS=[['欢乐颂','练到第 3 小节',3],['小星星','全部弹对过',5],['致爱丽丝','还没开始',8],['我的编曲.mid','昨天导入',9]];
+const lib=t=>`<div class="scr lib ${t}"><h4>Attune</h4><div class="lab">用什么方式学</div>${modes}<div class="lab">我的曲子</div><div class="songs">${SONGS.map((s,i)=>`<button class="song${i?'':' on'}"><b>${s[0]}</b><small>${s[1]}</small>${roll(s[2])}</button>`).join('')}</div><button class="imp">导入 MIDI</button></div>`;
+const play=t=>`<div class="scr ${t}">${con}<div class="stage"><canvas></canvas></div><div class="kb"></div></div>`;
+$('#main').innerHTML=STY.map(([t,n,d])=>`<section id="${t}"><div class="in"><div class="hd"><h2>${n}</h2><p>${d}</p></div>
+<div class="r"><div class="fit" data-w="1238" data-h="878"><div class="dev pad">${play(t)}</div></div><div class="fit" data-w="417" data-h="876"><div class="dev port">${lib(t)}</div></div></div>
+<div class="r"><div class="fit" data-w="876" data-h="417"><div class="dev ph">${play(t)}</div></div><div class="note"><h3>该按的键</h3><div class="demo ${t}" style="background:none">${[['','该按：右手，左手'],['ok','按对了，陷下去']].map(([c,l])=>`<div class="pair"><span class="k w r ${c}"><em>E</em></span><span class="k b r ${c}"><em>F\n♯</em></span><span class="k w l ${c}"><em>C</em></span><span class="k b l ${c}"><em>B\n♭</em></span><p>${l}</p></div>`).join('')}</div>
+<h3 class="h2nd">其他状态</h3><div class="demo ${t}" style="background:none">${[['w','白键',''],['b','黑键',''],['w bad','按错了','✕']].map(([c,l,x])=>`<div><span class="k ${c}"><em>${x}</em></span>${l}</div>`).join('')}</div></div></div></div></section>`).join('');
+
+/* ---------- song ---------- */
+const PC=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],isB=p=>[1,3,6,8,10].includes(p%12),W=[0,0,1,1,2,3,3,4,4,5,5,6],wi=p=>Math.floor(p/12)*7+W[p%12],nm=p=>PC[p%12]+(Math.floor(p/12)-1);
+const LET={C:0,D:2,E:4,F:5,G:7,A:9,B:11},pit=s=>LET[s[0]]+12*(+s.at(-1)+1);
+function seq(str,h){let t=0,o=[];str.split(/\s+/).forEach(k=>{const [n,d=1]=k.split(':');o.push({s:t,d:+d,h,n:n.split('+').map(pit)});t+=+d});return o}
+const R=seq('E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:.5 C4:2','r'),L=seq('C3+G3:4 B2+G3:4 C3+G3:4 C3+G3:2 G2+B2:2 C3+G3:4 B2+G3:4 C3+G3:4 G2+B2:2 C3+G3:2','l'),ALL=[...R,...L],END=32,BPM=104;
+const G=[];ALL.slice().sort((a,b)=>a.s-b.s).forEach(c=>{let g=G.at(-1);if(!g||g.s!==c.s)G.push(g={s:c.s,n:[]});c.n.forEach(p=>g.n.push({p,h:c.h}))});
+let t=0,gi=0,hits=new Set(),bad=null,heard=null,heardAt=-1e4,auto=false,hold=0,mode='A',hand='b',speed=.7,run=true,dirty=true;
+const mine=h=>hand==='b'||h===hand,req=()=>G[gi]?G[gi].n.filter(n=>mine(n.h)):[];
+let ac;function tone(p,v=.15){if(!ac)return;const n=ac.currentTime,g=ac.createGain();g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.008);g.gain.exponentialRampToValueAtTime(.0008,n+1.1);g.connect(ac.destination);[['triangle',1],['sine',2]].forEach(([w,m])=>{const o=ac.createOscillator();o.type=w;o.frequency.value=440*2**((p-69)/12)*m;o.connect(g);o.start();o.stop(n+1.1)})}
+addEventListener('pointerdown',()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()});
+function next(g){if(G[gi]!==g)return;g.n.forEach(n=>{if(!mine(n.h))tone(n.p,.07)});gi++;hits.clear();bad=null;hold=0;ui()}
+function press(p){tone(p);heard=p;heardAt=performance.now();run=true;const g=G[gi],q=req();if(g&&q.length){if(q.some(n=>n.p===p)){hits.add(p);bad=null;if(q.every(n=>hits.has(n.p)))setTimeout(next,240,g)}else bad=p}ui()}
+function restart(){t=0;gi=0;hits.clear();bad=null;heard=null;hold=0;ui()}
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.key.toUpperCase();if(LET[c]===undefined||c.length>1)return;const m=req().find(x=>PC[x.p%12]===c&&!hits.has(x.p));press(m?m.p:60+LET[c])});
+
+/* ---------- devices ---------- */
+const S=$$('.dev.pad,.dev.ph').map(dev=>{const P=dev.classList.contains('pad'),kb=$('.kb',dev),st=$('.stage',dev),c=$('canvas',dev),lo=P?36:43,hi=P?84:72,w=kb.clientWidth,a=wi(lo),n=wi(hi)-a+1,kw=w/n,s={P,dev,c,x:c.getContext('2d'),w:st.clientWidth,h:st.clientHeight,k:$('.scr',dev).classList[1],lo,hi,kw,keys:new Map(),vis:true};
+ s.ins=s.k==='t2'?(P?92:54):0;s.q=2;
+ for(let p=lo;p<=hi;p++){const b=document.createElement('button'),i=wi(p)-a,bl=isB(p),x=bl?(i+1)*kw-kw*.29:i*kw,kk=bl?kw*.58:kw,gap=s.k==='t1'&&!bl?2:s.k==='t2'&&!bl?1:0;b.className='k '+(bl?'b':'w');b.style.left=x+gap+'px';b.style.width=kk-gap*2+'px';b.setAttribute('aria-label',nm(p));b.append(document.createElement('em'));b.onpointerdown=()=>press(p);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();press(p)}};b.tabIndex=p>=43&&p<=67?0:-1;kb.append(b);s.keys.set(p,{b,x:x+kk/2,w:kk})}
+ return s});
+S.forEach(s=>{const o=new IntersectionObserver(([e])=>{s.vis=e.isIntersecting;dirty=true});o.observe(s.dev)});
+
+function ui(){dirty=true;const q=req(),left=q.filter(n=>!hits.has(n.p)).sort((a,b)=>Math.abs(a.p-bad)-Math.abs(b.p-bad)),missing=left.length?nm(left[0].p):'';document.body.classList.toggle('miss',bad!==null);
+ S.forEach(s=>s.keys.forEach((o,p)=>{const n=q.find(z=>z.p===p);let c='k '+(isB(p)?'b':'w'),x=p%12===0?nm(p):'';if(n){c+=' '+n.h+(hits.has(p)?' ok':'');x=PC[p%12].replace('♯','\n♯')}else if(bad===p){c+=' bad';x='✕'}if(o.b.className!==c)o.b.className=c;if(o.b.firstChild.textContent!==x)o.b.firstChild.textContent=x}));
+ const m=Math.min(8,Math.floor(t/4+.001)+1),st=!run?'已暂停':bad!==null?`听到 ${nm(bad)}，该按 ${missing}`:heard===null?'在听':'听到 '+nm(heard);
+ $$('.st').forEach(e=>e.textContent=st);$$('.cnt').forEach(e=>e.textContent=`第 ${m} / 8 小节 `);
+ $$('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));$$('[data-h]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===hand));
+ $$('.spv').forEach(e=>e.textContent='速度 '+Math.round(speed*100)+'%');$$('.knob').forEach(e=>e.style.setProperty('--rot',(speed-.85)*380+'deg'));
+ $$('.pl').forEach(b=>{b.setAttribute('aria-label',run?'暂停':'继续');b.innerHTML=run?SV.pause:SV.play})}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m)mode=b.dataset.m;else if(b.dataset.h){hand=b.dataset.h;hits.clear();bad=null}else if(b.classList.contains('spd'))speed=speed>=1.2?.5:Math.round(speed*10+1)/10;else if(b.classList.contains('re'))return restart();else if(b.classList.contains('pl'))run=!run;else if(b.classList.contains('back'))$('.port',b.closest('section')).scrollIntoView({block:'center',behavior:'smooth'});else if(b.classList.contains('song'))$$('.song',b.parentNode).forEach(x=>x.classList.toggle('on',x===b));else if(b.id==='auto'){auto=!auto;run=true;b.setAttribute('aria-pressed',auto);b.textContent=auto?'停止演示':'自动演示'}else return;ui()});
+
+/* ---------- painters ---------- */
+const SANS='"SF Pro Display","PingFang SC","Segoe UI","Noto Sans SC",sans-serif',MUS='"Apple Symbols","Segoe UI Symbol","Noto Music",serif',SER='"New York",Georgia,serif';
+const TH={
+ t1:{fg:'#eef0f1',mid:'#8f979c',line:'rgba(255,255,255,.13)',wt:800,col:'#f3f5f6',colfg:'#141617',r:8,staff:'#a4abb0'},
+ t2:{fg:'#08090a',mid:'rgba(8,9,10,.5)',line:'rgba(0,0,0,.14)',wt:700,col:null,colfg:'#000',r:12,staff:'#2d3337'}};
+const noSh=x=>{x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetX=x.shadowOffsetY=0};
+function slab(x,k,X,Y,w,h,hd,r=TH[k].r){if(h<=0||w<=0)return;const on=k==='t1';r=Math.min(r,w/2,h/2);x.beginPath();x.roundRect(X,Y,w,h,r);x.shadowColor=on?'#0c0d0e':'rgba(20,26,30,.42)';x.shadowBlur=on?18:12;x.shadowOffsetX=on?7:0;x.shadowOffsetY=on?8:4;x.fillStyle=HAND[hd];x.fill();noSh(x);}
+function fall(s){const {x,w,h,P,k}=s,T=TH[k],ppb=P?88:50,Y=b=>h-(b-t)*ppb;for(let b=1;b<=8;b++){const y=Y(b*4);if(y>0&&y<h-4){x.fillStyle=T.line;x.fillRect(0,y,w,1.5)}}
+ ALL.forEach(c=>c.n.forEach(p=>{const y1=Y(c.s)-5,y0=Y(c.s+c.d)+3;if(y1<0||y0>=h)return;const o=s.keys.get(p),nw=Math.min(o.w*.8,P?36:40);x.globalAlpha=mine(c.h)?1:.3;slab(x,k,o.x-nw/2,y0,nw,y1-y0,c.h);
+  const fs=P?18:16,on=c.s<t-.02;if(!on){const cy=y1-(P?12:10);x.font=`800 ${fs}px ${SANS}`;x.textAlign='center';x.fillStyle='#111314';x.fillText(PC[p%12],o.x,cy)}}));x.globalAlpha=1}
+function clef(x,ch,X,bot,top,col){x.font=`100px ${MUS}`;x.textAlign='left';const m=x.measureText(ch),h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent,k=(bot-top)/h;x.save();x.translate(X+m.actualBoundingBoxLeft*k,bot-m.actualBoundingBoxDescent*k);x.scale(k,k);x.fillStyle=col;x.fillText(ch,0,0);x.restore()}
+/* ---------- 大字: letters roll past a fixed point ---------- */
+const INK={t1:{r:'#fff',l:'#b0b4b7'},t2:{r:'#08090a',l:'#687076'}};
+const letters=c=>c.n.map(p=>PC[p%12]),passed=c=>!G[gi]||c.s<G[gi].s,lead=c=>G[gi]&&c.s===G[gi].s,mix=(a,b,q)=>a+(b-a)*q,still=matchMedia('(prefers-reduced-motion:reduce)');
+function box(x,X,Y,w,h,r,c){x.beginPath();x.roundRect(X,Y,w,h,Math.max(0,Math.min(r,w/2,h/2)));x.fillStyle=c;x.fill()}
+function type(x,str,X,Y,size,col){x.font=`800 ${size}px ${SANS}`;x.textAlign='center';x.fillStyle=col;x.fillText(str,X,Y+x.measureText('E').actualBoundingBoxAscent/2)}
+function fade(s,L,Rt){const {x,w,h}=s;x.globalCompositeOperation='destination-out';[[0,L,1,0],[w-Rt,w,0,1]].forEach(([a,b,p,q])=>{const g=x.createLinearGradient(a,0,b,0);g.addColorStop(0,`rgba(0,0,0,${p})`);g.addColorStop(1,`rgba(0,0,0,${q})`);x.fillStyle=g;x.fillRect(a,0,b-a,h)});x.globalCompositeOperation='source-over'}
+function big(s){const {x,w,P,k}=s,H=s.h-s.ins,xc=w*.4,F=H*.5,rest=H*.3,pin=P?150:150,L0=P?110:104,at=d=>{const a=Math.abs(d);return xc+Math.sign(d)*(a<1?a*F:F+(a-1)*rest)};
+ x.globalAlpha=.5;[s.ins+(P?14:8),s.h-(P?24:16)].forEach(y=>box(x,xc-1.5,y,3,P?12:8,1.5,TH[k].fg));
+ [[R,'r',H*.56,H*.21,.33],[L,'l',H*.27,H*.15,.77]].forEach(([cs,hd,B,sm,yy])=>{const al=mine(hd)?1:.3,cy=s.ins+H*yy,by=cy+B*.37+H*.045,bh=P?8:5;
+  cs.forEach(c=>{const d=c.s-t,end=d+c.d,X=at(d),E=at(end),nw=c.n.length>1?1.9:1;if(E<-40||X>w+80)return;
+   /* a chord still being held stays readable at the left edge instead of rolling away */
+   const held=end>.02&&d<=.02,sz=mix(B,sm,Math.pow(Math.min(1,Math.abs(d)),.75)),half=sz*.36*nw,Xp=held?Math.max(X,pin+(hd==='l'?half*.4:0)):X,out=held?Math.min(1,end/.35):1;
+   x.globalAlpha=al*(held?.25+.75*out:d<0?.22:.5);if(held||X>L0)type(x,letters(c).join(' '),Xp,cy,sz,INK[k][hd]);
+   box(x,Math.min(X-half,Xp-half),by,Math.max(4,E-sm*.36*nw-(P?12:8)-Math.min(X-half,Xp-half)),bh,bh/2,INK[k][hd])})});
+ x.globalAlpha=1;fade(s,P?90:84,P?170:100);x.globalAlpha=.75;x.font=`600 ${P?18:13}px ${SANS}`;x.textAlign='left';x.fillStyle=TH[k].fg;[['右手',.33],['左手',.77]].forEach(([n,y])=>x.fillText(n,P?28:58,s.ins+H*y+(P?6:4)));x.globalAlpha=1}
+
+/* ---------- 音符: engraved like printed music, flat ink ---------- */
+function note(x,k,hd,cx,ys,dur,g,z){const open=dur>=2,whole=dur>=4,rx=g*z*.7*(whole?1.1:1),ry=g*z*.43,sw=g*.1,lo=Math.max(...ys),hi=Math.min(...ys);x.fillStyle=INK[k][hd];
+ if(!whole){const sx=cx+rx*.96-sw,sy=hi-g*(hd==='l'?2.6:3.3);x.beginPath();x.roundRect(sx,sy,sw,lo-sy-g*.1,sw/2);x.fill();
+  if(dur<1){x.beginPath();x.moveTo(sx,sy);x.bezierCurveTo(sx+g*.1,sy+g*1,sx+g*1.2,sy+g*1.25,sx+g*.72,sy+g*2.6);x.bezierCurveTo(sx+g*.95,sy+g*1.7,sx+g*.4,sy+g*1.35,sx,sy+g*1.15);x.fill()}}
+ ys.forEach(y=>{x.save();x.translate(cx,y);x.rotate(-.4);x.beginPath();x.ellipse(0,0,rx,ry,0,0,7);if(open)x.ellipse(0,0,whole?rx*.5:rx*.86,whole?ry*.86:ry*.42,whole?.9:-.22,0,7);x.fill('evenodd');x.restore();
+  if(dur===1.5){x.beginPath();x.arc(cx+rx+g*.42,y-g*.25,g*.17,0,7);x.fill()}})}
+/* ---------- 乐谱: a page that stays put while a band moves over it ---------- */
+function sheet(s){const {x,w,P,k}=s,H=s.h-s.ins,on=k==='t1',D=8.4,g=Math.min(H/(D+9.4),P?23:12.5),top=s.ins+(H-(4+D)*g)/2,yT=top+4*g,yB=yT+D*g,cl=P?44:66,lw=P?1.5:1.1,fg=TH[k].fg,rail=on?'rgba(255,255,255,.3)':'rgba(8,9,10,.36)';
+ const cur=G[gi]?G[gi].s:t,span=P?16:8,pg=Math.min(32-span,Math.floor(cur/span)*span),xr=w-(P?36:34),x0=cl+g*7.9,ppb=(xr-x0)/span,X=b=>x0+(b-pg)*ppb,px=X(Math.max(cur,pg));
+ if(s.pg!==pg){s.pg=pg;s.flip=still.matches?-1e4:performance.now()}
+ const show=Math.min(1,(performance.now()-s.flip)/260);if(show<1)dirty=true;
+ for(let b=pg;b<=pg+span;b+=4){const end=b===pg+span,q=end?xr-lw:X(b)-ppb*.36;if(b>pg)box(x,q,top,lw,yB-top,0,rail);if(!end&&Math.abs(X(b)-px)>g*1.7){x.globalAlpha=.55*show;x.font=`600 ${Math.max(10,g*.72)}px ${SANS}`;x.textAlign='left';x.fillStyle=fg;x.fillText(b/4+1,X(b)-g*.4,top-g*.5);x.globalAlpha=1}}
+ ALL.slice().sort((a,b)=>b.s-a.s).forEach(c=>{if(c.s<pg||c.s>=pg+span)return;const cx=X(c.s)-(c.d<1?ppb*.2:0),hd=c.h,now=lead(c)&&t>=c.s-.02,held=passed(c)&&c.s+c.d>t+.02,al=show*(mine(hd)?(passed(c)?(held?.7:.3):1):.25),ys=c.n.map(p=>hd==='r'?yT-(wi(p)-37)*g/2:yB-(wi(p)-25)*g/2),col=INK[k][hd],z=now?1.2:1;
+  if(hd==='r'&&c.n.some(p=>wi(p)<=35)){x.globalAlpha=show;box(x,cx-g*1.15,yT+g-lw/2,g*2.3,lw,0,rail)}
+  x.globalAlpha=al;note(x,k,hd,cx,ys,c.d,g,z);
+  if(now){x.globalAlpha=mine(hd)?show:.25;type(x,letters(c).join(' '),cx,hd==='r'?top-g*1.6:yB+g*1.7,g*1.55,col)}});
+ x.globalAlpha=1;clef(x,'𝄞',cl+g*.75,yT+g*1.55,yT-g*5.4,fg);clef(x,'𝄢',cl+g*.75,yB-g*.8,yB-g*4,fg);
+ x.fillStyle=fg;x.font=`700 ${g*2.7}px ${SER}`;x.textAlign='center';[yT,yB].forEach(y=>[0,2].forEach(q=>x.fillText('4',cl+g*5.2,y-g*q-g*.08)));
+ const bx=cl-g*.35,mid=(top+yB)/2;x.beginPath();x.moveTo(bx,top);x.bezierCurveTo(bx-g*1.3,top+g*1.8,bx+g*.35,mid-g*1.6,bx-g*.85,mid);x.bezierCurveTo(bx+g*.35,mid+g*1.6,bx-g*1.3,yB-g*1.8,bx,yB);x.bezierCurveTo(bx-g*.85,yB-g*1.9,bx+g*.75,mid+g*1.7,bx-g*.85,mid);x.bezierCurveTo(bx+g*.75,mid-g*1.7,bx-g*.85,top+g*1.9,bx,top);x.fill();
+ x.globalCompositeOperation='destination-over';x.fillStyle=rail;[yT,yB].forEach(y=>{for(let i=0;i<5;i++)x.fillRect(cl,y-i*g-lw/2,xr-cl,lw)});x.fillRect(cl,top,lw*1.4,yB-top);
+ const bw=g*2.7,bp=Math.min(xr,X(Math.max(t,pg)));box(x,bp-bw/2,top-g*2.55,bw,yB-top+g*5.1,g*.7,on?'rgba(255,255,255,.12)':'rgba(255,255,255,.62)');x.globalCompositeOperation='source-over'}
+function render(){S.forEach(s=>{if(!s.vis)return;const {x}=s;x.setTransform(s.q,0,0,s.q,0,0);x.clearRect(0,0,s.w,s.h);(mode==='A'?big:mode==='B'?fall:sheet)(s)})}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(now){const dt=Math.min(.12,(now-last)/1000);last=now;
+ if(run){const g=G[gi],q=req(),o=t;t=Math.min(g?g.s:END,t+dt*BPM/60*speed);if(o!==t)dirty=true;if(g&&t>=g.s){hold+=dt;if(!q.length)next(g);else if(auto&&hold>.12)q.forEach(n=>{if(!hits.has(n.p))press(n.p)})}if(!g&&t>=END)restart()}
+ const age=now-heardAt;if(age<520)$$('.ear i').forEach(e=>[...e.children].forEach((u,i)=>u.style.transform=`scaleY(${age<440?.3+(.7-Math.abs(2-i)*.2)*(1-age/440):.3})`));
+ if(dirty){dirty=false;render()}requestAnimationFrame(frame)}
+function fit(){const c=$('.in',$('section')),w=c.clientWidth-2*parseFloat(getComputedStyle(c).paddingLeft),wide=!matchMedia('(max-width:900px)').matches,z=(w-40)/(1238+417);$$('.fit').forEach(f=>{const W0=+f.dataset.w,k=wide?z:Math.min(w,W0===417?340:w)/W0;f.style.width=W0*k+'px';f.style.height=f.dataset.h*k+'px';f.firstChild.style.transform=`scale(${k})`;const v=S.find(q=>q.dev===f.firstChild);if(v){v.q=Math.max(1,Math.min(2,k*devicePixelRatio*1.1));v.c.width=Math.round(v.w*v.q);v.c.height=Math.round(v.h*v.q)}});dirty=true}
+addEventListener('resize',fit);addEventListener('load',fit);new ResizeObserver(fit).observe(document.body);matchMedia('(max-width:900px)').addEventListener('change',fit);fit();ui();render();requestAnimationFrame(frame);
+</script>
+</body>
+</html>

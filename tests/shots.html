@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Attune 拼版检查</title>
+<style>body{margin:0;background:#777;display:flex;flex-wrap:wrap;gap:10px;padding:10px;align-items:flex-start}div{position:relative;overflow:hidden}iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0}</style><body>
+<script>
+// ?s=<device>,<song|home|free|set>,<mode>,<theme>,<beat>;...  devices: pad13 pad11 padv ph phv
+const DEV = { pad13: [1376, 1032], pad11: [1194, 834], padv: [834, 1194], ph: [852, 393], phv: [393, 852], se: [667, 375] };
+const q = new URLSearchParams(location.search), z = +(q.get('z') || 0.5);
+(q.get('s') || '').split(';').filter(Boolean).forEach(async spec => {
+  const [dev, what, mode = 'B', theme = 't1', beat = 0, hand = 'b'] = spec.split(','), [w, h] = DEV[dev], d = document.createElement('div'), f = document.createElement('iframe');
+  d.style.cssText = `width:${w * z}px;height:${h * z}px`; f.width = w; f.height = h; f.style.transform = `scale(${z})`; f.src = '../web/index.html?' + Math.random(); d.append(f); document.body.append(d);
+  await new Promise(r => f.onload = r); const A = f.contentWindow.Attune, p = A.state.pref; Object.assign(p, { theme, mode, hand });
+  if (what === 'home' || what === 'set') { A.ui(); A.layout(); if (what === 'set') f.contentDocument.querySelector('[data-a=set]').click(); return; }
+  let id = what; if (what.endsWith('.mid')) { const b = new Uint8Array(await (await fetch(what)).arrayBuffer()); A.addMidi(what.split('/').pop(), b); id = f.contentDocument.querySelector('.songs .row:last-child .song').dataset.song; }
+  A.open(what === 'free' ? null : id); if (what !== 'free') { A.seek(+beat); A.state.pref.hand = hand; } A.ui(); A.layout(); f.contentWindow.fromApp.mic('on');
+});
+</script>

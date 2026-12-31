@@ -1,0 +1,25 @@
+// Drives the app's screens in a browser. Open web/index.html, then load this script; it returns a list of failures.
+window.checkApp = async () => {
+  const A = Attune, S = () => A.state, bad = [], ok = (n, c) => { if (!c) bad.push(n); }, $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), txt = () => $('.st').textContent;
+  const step = (ms, n = 1) => { let t = performance.now(); for (let i = 0; i < n; i++) A.frame(t += ms); }; const raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 0;
+  A.open('ode'); $('.re').click(); fromApp.mic('on');
+  ok('starts at the first note', S().gi === 0 && S().wanted.join() === '48,55,64');
+  A.press(65, true); ok('wrong key is named', /该按/.test(txt()) && S().slips === 1 && S().gi === 0); ok('wrong key shows a cross', [...document.querySelectorAll('.k.bad')].length === 1);
+  A.press(64, true); ok('wrong mark clears', S().bad === null && S().gi === 0); A.press(48, true); A.press(55, true); ok('chord done moves on', S().gi === 1);
+  ok('played keys stay down', document.querySelectorAll('.k.ok').length === 3); step(100, 30); ok('t reaches the next note', Math.abs(S().t - 1) < 1e-6);
+  A.press(64, true); $('.pl').click(); ok('paused', !S().run && txt() === '已暂停'); { const t = S().t; step(100, 20); ok('no movement while paused', S().t === t); } $('.pl').click();
+  $('[data-h=l]').click(); ok('left hand only', S().wanted.join() === '' || S().wanted.every(p => p < 60)); step(100, 60); ok('other hand goes by itself', S().gi === 4 && S().wanted.join() === '47,55'); $('#play [data-h=b]').click();
+  A.seek(16); ok('seek', S().sc.groups[S().gi].s === 16); for (let i = 0; i < 60 && !S().over; i++) { S().wanted.slice().forEach(p => A.press(p, true)); step(100, 40); } ok('reaches the end', S().over && !$('.end').hidden); A.press(60, true); ok('ignores keys after the end', S().over);
+  $('.end [data-a=again]').click(); ok('again', !S().over && S().gi === 0 && $('.end').hidden);
+  for (let i = 0; i < 60 && !S().over; i++) { S().wanted.slice().forEach(p => A.press(p, true)); step(100, 40); } A.leave(); ok('clean run is remembered', $('.song small').textContent === '全部弹对过');
+  A.open('elise'); for (let i = 0; i < 20; i++) S().wanted.slice().forEach(p => A.press(p, true)); const bar = S().past.elise.bar; A.leave(); ok('place is remembered', bar > 0 && [...document.querySelectorAll('.song small')][2].textContent === `练到第 ${bar + 1} 小节`); A.open('elise'); ok('place is restored', A.state.sc.bars[bar].s <= S().t + 1e-6 && S().gi > 0); A.leave();
+  { /* a tap on the score moves to that bar */ S().pref.mode = 'C'; A.open('ode'); $('.re').click(); A.layout(); A.render(); const v = S().view, c = $('canvas'), r = c.getBoundingClientRect(), x = r.left + v.plan.bars[1].x + 20, e = t => c.dispatchEvent(new PointerEvent(t, { pointerId: 1, clientX: x, clientY: r.top + 100, bubbles: true })); c.setPointerCapture = () => {}; e('pointerdown'); e('pointerup'); ok('tap on a bar', S().t === 4); A.leave(); }
+  const n0 = document.querySelectorAll('.song').length; A.addMidi('坏.mid', Uint8Array.from([1, 2, 3])); ok('broken file is refused', document.querySelectorAll('.song').length === n0 && /不是 MIDI/.test($('#say').textContent));
+  const mid = Uint8Array.from([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, 0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, 13, 0, 0x90, 60, 80, 0x60, 0x80, 60, 0, 0, 0xff, 0x2f, 0, 0]); A.addMidi('<b>我的</b>.mid', mid); ok('import adds a song, name shown as text', document.querySelectorAll('.song').length === n0 + 1 && [...document.querySelectorAll('.song b')].at(-1).textContent === '<b>我的</b>');
+  ok('saved', JSON.parse(localStorage.attune).songs.some(s => s.name === '<b>我的</b>')); const id = [...document.querySelectorAll('.song')].at(-1).dataset.song; A.open(id); ok('one-hand song opens', S().wanted.join() === '60'); A.leave();
+  $('[data-a=edit]').click(); const del = [...document.querySelectorAll('.del')].at(-1); del.click(); ok('delete asks once more', document.querySelectorAll('.song').length === n0 + 1); del.click(); ok('deleted', document.querySelectorAll('.song').length === n0);
+  A.open(null); fromApp.mic('denied'); ok('no permission is said', txt() === '没有麦克风权限'); A.leave();
+  $('[data-a=set]').click(); $('[data-t=t2]').click(); ok('glass on every screen', $('#home .scr').classList.contains('t2') && $('#play .scr').classList.contains('t2') && !$('#play .scr').classList.contains('t1')); $('[data-t=t1]').click(); ok('carbon again', $('#play .scr').classList.contains('t1')); $('[data-a=shut]').click();
+  for (const th of ['t1', 't2']) for (const m of ['A', 'B', 'C']) for (const s of ['ode', 'star', 'elise']) for (const h of ['l', 'r', 'b']) { Object.assign(S().pref, { theme: th, mode: m, hand: h }); A.open(s); $('.re').click(); while (!S().over) { const g = S().gi; S().wanted.slice().forEach(p => A.press(p, true)); step(110, 3); A.render(); if (S().gi === g && !S().over) step(110, 20); } A.leave(); }
+  window.requestAnimationFrame = raf; raf(A.frame); Object.assign(S().pref, { theme: 't1', mode: 'B', hand: 'b' }); return bad;
+};

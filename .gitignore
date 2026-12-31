@@ -1,0 +1,5 @@
+tests/midi/
+.DS_Store
+build/
+*.ipa
+ios/*.xcodeproj

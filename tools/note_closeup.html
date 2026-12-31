@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>body{margin:0;background:#555}iframe{display:none}canvas{display:block;margin:0 0 8px}</style>
+<iframe id="f" src="../two-styles.html" style="display:block;position:absolute;left:-3000px;width:1410px;height:1240px"></iframe>
+<div id="o"></div>
+<script>
+f.onload=()=>setTimeout(()=>{const w=f.contentWindow;w.eval(`run=false;mode='C';gi=8;t=8;ui();window.shot=(k,v)=>{nv=v;const s=S.find(q=>q.k===k&&q.P);s.vis=true;s.q=2;s.c.width=s.w*2;s.c.height=s.h*2;s.flip=-1e4;s.pg=0;render();return [s.c,s.w,s.h,s.ins]}`);
+for(const k of ['t1','t2'])for(const v of [0,1,2]){const [c,W,H,I]=w.shot(k,v),d=document.createElement('canvas');d.width=1400;d.height=400;const y=d.getContext('2d');y.fillStyle=k==='t1'?'#212426':'#cdd2d5';y.fillRect(0,0,1400,400);const top=I+(H-I)*.02,h=(H-I)*.96,z=400/h*1.0;y.drawImage(c,W*.42*2,top*2,W*.55*2,h*2,0,0,W*.55*z*1.9>1400?1400:W*.55*z*1.9,400);o.append(d)}},1500)
+</script>
