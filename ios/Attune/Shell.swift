@@ -77,7 +77,12 @@ final class Shell: UIViewController, WKScriptMessageHandler, WKNavigationDelegat
             waiting.forEach { send($0.0, $0.1) }
             waiting = []
             #if DEBUG
-            if let demo = ProcessInfo.processInfo.environment["DEMO"] { run(demo) }
+            if let demo = ProcessInfo.processInfo.environment["DEMO"] {
+                web.evaluateJavaScript(demo + ";1") { _, error in
+                    let text = error.map { "\($0)" } ?? "ok"
+                    try? text.write(toFile: NSTemporaryDirectory() + "shown", atomically: true, encoding: .utf8)
+                }
+            }
             #endif
         case "mic": sound.listen(body["on"] as? Bool ?? false)
         case "tone": if let pitch = body["p"] as? Int { sound.play(pitch, level: Float(body["v"] as? Double ?? 0.4)) }

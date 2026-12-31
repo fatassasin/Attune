@@ -12,10 +12,19 @@ for want in 'iPad Pro' 'iPhone'; do
   xcrun simctl bootstatus "$device" -b
   xcrun simctl install "$device" "$app"
   xcrun simctl privacy "$device" grant microphone "$id"
-  shot() { SIMCTL_CHILD_DEMO="$2" xcrun simctl launch --terminate-running-process "$device" "$id" >/dev/null; sleep "${3:-9}"; xcrun simctl io "$device" screenshot "shots/$name-$1.png"; }
-  shot home "1" 15
-  shot fall "Attune.state.pref.theme='t1';Attune.state.pref.mode='B';Attune.open('ode');Attune.seek(8)" 8
+  data=$(xcrun simctl get_app_container "$device" "$id" data)
+  shot() {
+    rm -f "$data/tmp/shown"
+    SIMCTL_CHILD_DEMO="$2" xcrun simctl launch --terminate-running-process "$device" "$id" >/dev/null
+    for i in $(seq 1 90); do [ -f "$data/tmp/shown" ] && break; sleep 1; done
+    echo "$name $1: $(cat "$data/tmp/shown") after ${i}s"
+    sleep 6
+    xcrun simctl io "$device" screenshot "shots/$name-$1.png"
+  }
+  shot home "1"
+  shot fall "Attune.state.pref.theme='t1';Attune.state.pref.mode='B';Attune.open('ode');Attune.seek(8)"
   shot sheet "Attune.state.pref.theme='t2';Attune.state.pref.mode='C';Attune.open('elise');Attune.seek(3)"
+  shot glass "Attune.state.pref.theme='t2';Attune.state.pref.mode='B';Attune.open('ode');Attune.seek(8)"
   shot letters "Attune.state.pref.theme='t1';Attune.state.pref.mode='A';Attune.open('ode');Attune.seek(8)"
   xcrun simctl shutdown "$device"
 done
