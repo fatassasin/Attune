@@ -50,6 +50,15 @@
       },
       "versions": [
         {
+          "version": "0.3.0",
+          "buildVersion": "4",
+          "date": "2027-01-01T15:49:17Z",
+          "localizedDescription": "0.3.0\n\n- 新的练习“认白键”：把琴键、字母和它在五线谱上的位置连起来记。一轮 20 题，可以在真钢琴上弹，也可以点屏幕。答得又快又对的隔几天再考，答错的马上再来，提示会随着你记牢慢慢消失。\n- App 的琴声重做了，更响、更厚，不再尖。设置里有三种：暖、厚、润，点一下就能听。\n- App 自己弹的时候，低音更足，音长跟着谱子走。",
+          "downloadURL": "https://github.com/fatassasin/Attune/releases/download/v0.3.0-4/Attune.ipa",
+          "size": 2054522,
+          "minOSVersion": "16.4"
+        },
+        {
           "version": "0.2.1",
           "buildVersion": "3",
           "date": "2027-01-01T15:31:16Z",
