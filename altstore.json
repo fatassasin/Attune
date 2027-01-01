@@ -50,6 +50,15 @@
       },
       "versions": [
         {
+          "version": "0.2.1",
+          "buildVersion": "3",
+          "date": "2027-01-01T15:31:16Z",
+          "localizedDescription": "0.2.1\n\n- 几个音同时按、左手紧接着滚下去时（比如 C6 和 E♭6 一起按），不再漏听。\n- 踩着踏板、余音很长时，重复的高音也能听出来。\n- 右上角的播放键现在是让 App 自己弹，喇叭键去掉了。平时一直在听，你一弹它就往下走。",
+          "downloadURL": "https://github.com/fatassasin/Attune/releases/download/v0.2.1-3/Attune.ipa",
+          "size": 250656,
+          "minOSVersion": "16.4"
+        },
+        {
           "version": "0.2.0",
           "buildVersion": "2",
           "date": "2027-01-01T09:41:10Z",
