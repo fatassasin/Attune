@@ -53,6 +53,21 @@ function freeView(v, heard, idle) {
   type(x, heard.map(p => Song.spell(p, 0).name).join(' '), w / 2, cy, Math.min((h - v.ins) * 0.56, w * 1.1 / Math.max(2, heard.length * 1.3)), INK[k].r);
 }
 
+/* ---------- learning the white keys: the staff on the left, the letter on the right, the keyboard below ---------- */
+const stepOf = p => Math.floor(p / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][p % 12];
+function lessonBox(v) {
+  const { w, P } = v, side = P ? Math.max(36, w * 0.05) : Math.max(30, v.sl), above = v.ins + (P ? 74 : 32), h = v.h - above - (P ? 66 : 28), sw = (w - side * 2) * 0.58, g = Math.min(h / 15, P ? 26 : 14, sw / 18), cy = above + h / 2, x1 = side + sw, rest = w - side - x1 - (P ? 40 : 20);
+  return { g, cy, top: above, h, x0: side, x1, yT: cy - g, yB: cy + 5 * g, c0: side + g * 4.4, c1: x1 - g * 0.8, lx: x1 + (P ? 40 : 20) + rest / 2, lw: Math.min(rest, P ? 440 : 330), lh: Math.min(h, P ? 250 : 150) };
+}
+function lesson(v, z) {
+  const { x, k, P } = v, L = lessonBox(v), { g, yT, yB, x0, x1 } = L, q = z.q; if (!q) return; const lw = P ? 1.6 : 1.1, rail = k === 't1' ? 'rgba(255,255,255,.34)' : 'rgba(8,9,10,.42)', fg = TH[k].fg, told = z.done || z.missAt || q.kind === 'new', at = z.done ? z.at2 : q.p;
+  [yT, yB].forEach(y => { for (let i = 0; i < 5; i++) box(x, x0, y - i * g - lw / 2, x1 - x0, lw, 0, rail); }); [x0, x1 - lw].forEach(X => box(x, X, yT - 4 * g, lw, yB - yT + 4 * g, 0, rail));
+  clef(x, '𝄞', x0 + g * 0.8, yT + g * 1.55, yT - g * 5.4, fg); clef(x, '𝄢', x0 + g * 0.8, yB - g * 0.8, yB - g * 4, fg);
+  const dot = (p, X, al, big) => { const s = stepOf(p), y = yT - (s - BASE.G) / 2 * g, line = n => box(x, X - g * 1.25, yT - (n - BASE.G) / 2 * g - lw / 2, g * 2.5, lw, 0, fg); x.globalAlpha = al; if (s === 35) line(35); for (let n = 47; n <= s; n += 2) line(n); for (let n = 23; n >= s; n -= 2) line(n); x.save(); x.translate(X, y); x.rotate(-0.35); x.beginPath(); x.ellipse(0, 0, g * 0.72 * big, g * 0.5 * big, 0, 0, 7); x.fillStyle = INK[k][p >= 60 ? 'r' : 'l']; x.fill(); x.restore(); x.globalAlpha = 1; };
+  if (q.kind === 'c') q.dots.forEach((p, i) => dot(p, L.c0 + (L.c1 - L.c0) * (i + 0.5) / 4, told && p !== q.p ? 0.16 : 1, told && p === q.p ? 1.16 : 1)); else if ((told || q.kind === 'a') && at >= 36 && at <= 84) dot(at, (L.c0 + L.c1) / 2, 1, 1.16);
+  if (q.kind === 'b' && !z.done) return; const known = told || q.kind === 'd'; x.globalAlpha = known ? 1 : 0.2; type(x, known ? 'CDEFGAB'[stepOf(at) % 7] : '?', L.lx, L.cy, Math.min(L.h * 0.78, L.lw * 0.8), INK[k].r); x.globalAlpha = 1;
+}
+
 /* ---------- 乐谱 ---------- */
 const BASE = { G: 37, F: 25 }; /* staff step of the bottom line */
 const flags = d => d >= 0.6 ? (d < 0.99 && !near(d, 2 / 3) ? 1 : 0) : d > 0.3 && !near(d, 0.375) ? 1 : d > 0.15 ? 2 : 3;
@@ -166,5 +181,5 @@ function beam(x, run, yb, g, col, L) {
 const drag = (v, mode, dx, dy) => mode === 'B' ? dy / fallScale(v) : mode === 'A' ? -dx / (Math.min(v.h - v.ins, v.w * 0.62) * 0.4 * rollScale()) : 0;
 function tapBar(v, X) { const L = plan(v), B = (v.pg || L.pages[0]).bars.filter(b => b.x <= X).at(-1); return B ? B.b.s : v.pg.bars[0].b.s; }
 function draw(v, mode, state) { st = state; v.again = false; (mode === 'A' ? big : mode === 'B' ? fall : sheet)(v); }
-root.Paint = { draw, freeView, drag, tapBar };
+root.Paint = { draw, freeView, lesson, lessonBox, drag, tapBar };
 })(window);

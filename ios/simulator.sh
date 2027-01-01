@@ -26,5 +26,7 @@ for want in 'iPad Pro' 'iPhone'; do
   shot sheet "Attune.state.pref.theme='t2';Attune.state.pref.mode='C';Attune.open('elise');Attune.seek(3)"
   shot glass "Attune.state.pref.theme='t2';Attune.state.pref.mode='B';Attune.open('ode');Attune.seek(8)"
   shot letters "Attune.state.pref.theme='t1';Attune.state.pref.mode='A';Attune.open('ode');Attune.seek(8)"
+  shot keys "Attune.state.pref.theme='t1';Attune.open('keys');Attune.press(60)"
+  shot playing "Attune.state.pref.theme='t1';Attune.state.pref.mode='B';Attune.open('ode');Attune.seek(0);Attune.setDemo(true)"
   xcrun simctl shutdown "$device"
 done

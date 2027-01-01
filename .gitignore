@@ -4,3 +4,4 @@ build/
 *.ipa
 ios/*.xcodeproj
 __pycache__/
+piano/

@@ -2,7 +2,7 @@ name: 打包 Attune
 on:
   push:
     branches: [main]
-    paths: ['web/**', 'ios/**', 'store/**', 'tools/make-source.js', 'tests/*.js', '.github/workflows/build.yml']
+    paths: ['web/**', 'ios/**', 'store/**', 'tools/make-source.js', 'tools/make-piano.js', 'tests/*.js', '.github/workflows/build.yml']
   workflow_dispatch:
 concurrency:
   group: build
@@ -16,7 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: 测试曲子解析
-        run: node tests/song.test.js
+        run: node tests/song.test.js && node tests/learn.test.js
+      - name: 合成琴声
+        run: node tools/make-piano.js
       - name: 生成 Xcode 工程
         run: brew install xcodegen && cd ios && xcodegen generate
       - name: 编译真机版
@@ -28,6 +30,7 @@ jobs:
           mkdir -p out/Payload
           cp -R build/Build/Products/Release-iphoneos/Attune.app out/Payload/
           test -f out/Payload/Attune.app/web/index.html
+          test "$(ls out/Payload/Attune.app/piano/*.m4a | wc -l)" -eq 90
           codesign --force --sign - --timestamp=none out/Payload/Attune.app
           cd out && zip -qry Attune.ipa Payload && rm -r Payload
       - uses: actions/upload-artifact@v4

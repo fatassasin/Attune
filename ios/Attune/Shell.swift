@@ -86,13 +86,14 @@ final class Shell: UIViewController, WKScriptMessageHandler, WKNavigationDelegat
             #if DEBUG
             if let demo = ProcessInfo.processInfo.environment["DEMO"] {
                 web.evaluateJavaScript(demo + ";1") { _, error in
-                    let text = error.map { "\($0)" } ?? "ok"
+                    let text = (error.map { "\($0)" } ?? "ok") + "; " + self.sound.check()
                     try? text.write(toFile: NSTemporaryDirectory() + "shown", atomically: true, encoding: .utf8)
                 }
             }
             #endif
         case "mic": sound.listen(body["on"] as? Bool ?? false)
-        case "tone": if let pitch = body["p"] as? Int { sound.play(pitch, level: Float(body["v"] as? Double ?? 0.4)) }
+        case "tone": if let pitch = body["p"] as? Int { sound.play(pitch, level: Float(body["v"] as? Double ?? 0.6), held: body["d"] as? Double ?? 1.4, voice: body["s"] as? String ?? "grand") }
+        case "out": sound.perform(body["on"] as? Bool ?? false)
         case "take": if body["on"] as? Bool ?? false { takes.start(body["line"] as? String ?? "{}") } else { takes.stop() }
         case "log": if let line = body["line"] as? String { takes.log(line) }
         case "tick": click.selectionChanged()
