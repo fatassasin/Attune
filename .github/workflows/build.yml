@@ -2,11 +2,13 @@ name: 打包 Attune
 on:
   push:
     branches: [main]
-    paths: ['web/**', 'ios/**', 'tests/*.js', '.github/workflows/build.yml']
+    paths: ['web/**', 'ios/**', 'store/**', 'tools/make-source.js', 'tests/*.js', '.github/workflows/build.yml']
   workflow_dispatch:
 concurrency:
   group: build
-  cancel-in-progress: true
+  cancel-in-progress: false
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-latest
@@ -26,6 +28,7 @@ jobs:
           mkdir -p out/Payload
           cp -R build/Build/Products/Release-iphoneos/Attune.app out/Payload/
           test -f out/Payload/Attune.app/web/index.html
+          codesign --force --sign - --timestamp=none out/Payload/Attune.app
           cd out && zip -qry Attune.ipa Payload && rm -r Payload
       - uses: actions/upload-artifact@v4
         with:
@@ -39,3 +42,18 @@ jobs:
           name: screenshots
           path: shots
           if-no-files-found: ignore
+      # a new version number in ios/project.yml becomes a release that AltStore offers as an update
+      - name: 发布到 AltStore 源
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          plutil -convert json -o info.json build/Build/Products/Release-iphoneos/Attune.app/Info.plist
+          tag="v$(plutil -extract CFBundleShortVersionString raw info.json)-$(plutil -extract CFBundleVersion raw info.json)"
+          git pull --rebase
+          if grep -qs "/$tag/" altstore.json; then echo "$tag 已经发布过"; exit 0; fi
+          if gh release view "$tag" >/dev/null 2>&1; then gh release upload "$tag" out/Attune.ipa --clobber
+          else gh release create "$tag" out/Attune.ipa --target "$GITHUB_SHA" --title "Attune $tag" --notes-file store/notes.txt; fi
+          node tools/make-source.js info.json out/Attune.ipa "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/Attune.ipa"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add altstore.json && git commit -m "AltStore 源：$tag" && git pull --rebase && git push
