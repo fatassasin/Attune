@@ -1,0 +1,71 @@
+{
+  "name": "Attune",
+  "subtitle": "听你弹琴，告诉你下一个键在哪。",
+  "iconURL": "https://raw.githubusercontent.com/fatassasin/Attune/main/store/icon.png",
+  "website": "https://github.com/fatassasin/Attune",
+  "tintColor": "#3C4043",
+  "featuredApps": [
+    "com.attune.piano"
+  ],
+  "apps": [
+    {
+      "name": "Attune",
+      "bundleIdentifier": "com.attune.piano",
+      "developerName": "fatassasin",
+      "subtitle": "听你弹琴，告诉你下一个键在哪。",
+      "localizedDescription": "把 iPad 或 iPhone 放在钢琴旁边，Attune 用麦克风听你弹，在屏幕琴键上显示该按的键，弹对了才往下走。\n\n三种学习方式：大字、瀑布、乐谱。两套外观：碳黑、玻璃。可以导入自己的 MIDI，也可以只练一只手。\n\n声音只在设备上处理，不保存、不上传。",
+      "iconURL": "https://raw.githubusercontent.com/fatassasin/Attune/main/store/icon.png",
+      "tintColor": "#3C4043",
+      "category": "entertainment",
+      "screenshots": {
+        "iphone": [
+          {
+            "imageURL": "https://raw.githubusercontent.com/fatassasin/Attune/main/store/iphone-fall.png",
+            "width": 1311,
+            "height": 603
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/fatassasin/Attune/main/store/iphone-sheet.png",
+            "width": 1311,
+            "height": 603
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/fatassasin/Attune/main/store/iphone-letters.png",
+            "width": 1311,
+            "height": 603
+          }
+        ],
+        "ipad": [
+          {
+            "imageURL": "https://raw.githubusercontent.com/fatassasin/Attune/main/store/ipad-fall.png",
+            "width": 1032,
+            "height": 1376
+          },
+          {
+            "imageURL": "https://raw.githubusercontent.com/fatassasin/Attune/main/store/ipad-sheet.png",
+            "width": 1032,
+            "height": 1376
+          }
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "buildVersion": "1",
+          "date": "2027-01-01T08:42:30Z",
+          "localizedDescription": "第一版。\n\n- 用麦克风听琴，在屏幕琴键上显示该按的键。\n- 大字、瀑布、乐谱三种学习方式。\n- 碳黑、玻璃两套外观，在设置里切换。\n- 导入自己的 MIDI。",
+          "downloadURL": "https://github.com/fatassasin/Attune/releases/download/v0.1.0-1/Attune.ipa",
+          "size": 235730,
+          "minOSVersion": "16.4"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSMicrophoneUsageDescription": "用麦克风听你弹的琴，好判断按对了没有。声音只在这台设备上处理，不会保存或上传。"
+        }
+      }
+    }
+  ],
+  "news": []
+}
