@@ -35,4 +35,9 @@ for (const o of S.OURS) { // built-in songs fill their bars and both hands end t
   b.all.forEach(c => c.w.forEach(w => { const bar = b.bars[S.barAt(b, w.s)]; assert(w.s + w.d <= bar.s + bar.d + 1e-3); }));
   console.log(o.name, b.bars.length, 'bars', b.notes.length, 'notes');
 }
+{ // a chord rolled quickly is one group, slower or repeated keys are not
+  const g = (notes, bpm = 100) => S.build({ id: 'x', name: 'x', bpm: [[0, bpm]], sig: [[0, 4, 4]], key: 0, notes }).groups.map(q => q.n.length).join();
+  assert(g([[70, 0, 3, 1], [84, 0, 0.5, 0], [87, 0, 0.5, 0], [77, 0.125, 2.8, 1], [80, 0.25, 2.7, 1], [85, 0.5, 0.5, 0]]) === '5,1');
+  assert(g([[60, 0, 0.25, 0], [62, 0.25, 0.25, 0], [64, 0.5, 0.25, 0]]) === '1,1,1'); assert(g([[60, 0, 0.1, 0], [60, 0.125, 0.1, 0]]) === '1,1'); assert(g([[60, 0, 1, 0], [64, 0.125, 1, 0], [67, 0.25, 1, 0]], 40) === '2,1');
+}
 console.log('song tests pass');

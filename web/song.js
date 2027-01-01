@@ -112,8 +112,10 @@ function build(song) {
   let end = Math.max(...notes.map(n => n.s + n.d)); const bars = [];
   for (let s = 0, i = 0; s < end - 1e-3;) { while (song.sig[i + 1] && song.sig[i + 1][0] <= s + 1e-3) i++; const [, num, den] = song.sig[i], nx = song.sig[i + 1]; let d = num * 4 / den; if (nx && nx[0] < s + d - 1e-3) d = nx[0] - s; bars.push({ s, d, num, den }); s += d; }
   end = bars.at(-1).s + bars.at(-1).d;
+  /* a chord rolled from the bottom up is pressed as one: its keys are due together, in any order */
+  const rolled = (g, n) => n.s - g.e < 0.17 && n.s - g.s < 0.3 && (n.s - g.s) * 60 / bpmAt(song, g.s) < 0.2 && !g.n.some(q => q.p === n.p);
   const chords = { r: [], l: [] }, groups = [];
-  notes.forEach(n => { n.name = spell(n.p, key).name; const cs = chords[n.h], c = cs.at(-1); if (c && near(c.s, n.s)) { c.n.push(n.p); c.d = Math.max(c.d, n.d); } else cs.push({ s: n.s, d: n.d, h: n.h, n: [n.p] }); const g = groups.at(-1); if (g && near(g.s, n.s)) g.n.push(n); else groups.push({ s: n.s, n: [n] }); });
+  notes.forEach(n => { n.name = spell(n.p, key).name; const cs = chords[n.h], c = cs.at(-1); if (c && near(c.s, n.s)) { c.n.push(n.p); c.d = Math.max(c.d, n.d); } else cs.push({ s: n.s, d: n.d, h: n.h, n: [n.p] }); const g = groups.at(-1); if (g && (near(g.e, n.s) || rolled(g, n))) { g.n.push(n); g.e = n.s; } else groups.push({ s: n.s, e: n.s, n: [n] }); n.g = groups.length - 1; });
   const all = [...chords.r, ...chords.l].sort((a, b) => a.s - b.s);
   for (const h of ['r', 'l']) {
     const cs = chords[h]; cs.forEach((c, i) => { const gap = (cs[i + 1] ? cs[i + 1].s : end) - c.s; c.next = gap; let d = Math.min(c.d, gap); if (gap <= 0.5 && d > gap * 0.4 || d > gap * 0.7) d = cs[i + 1] || near(d, gap) ? gap : d; c.w = split(c.s, d, bars); });

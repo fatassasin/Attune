@@ -7,7 +7,7 @@ window.checkApp = async () => {
   A.press(65, true); ok('wrong key is named', /该按/.test(txt()) && S().slips === 1 && S().gi === 0); ok('wrong key shows a cross', [...document.querySelectorAll('.k.bad')].length === 1);
   A.press(64, true); ok('wrong mark clears', S().bad === null && S().gi === 0); A.press(48, true); A.press(55, true); ok('chord done moves on', S().gi === 1);
   ok('played keys stay down', document.querySelectorAll('.k.ok').length === 3); step(100, 30); ok('t reaches the next note', Math.abs(S().t - 1) < 1e-6);
-  A.press(64, true); $('.pl').click(); ok('paused', !S().run && txt() === '已暂停'); { const t = S().t; step(100, 20); ok('no movement while paused', S().t === t); } $('.pl').click();
+  A.press(64, true);
   $('[data-h=l]').click(); ok('left hand only', S().wanted.join() === '' || S().wanted.every(p => p < 60)); step(100, 60); ok('other hand goes by itself', S().gi === 4 && S().wanted.join() === '47,55'); $('#play [data-h=b]').click();
   A.seek(16); ok('seek', S().sc.groups[S().gi].s === 16); for (let i = 0; i < 60 && !S().over; i++) { S().wanted.slice().forEach(p => A.press(p, true)); step(100, 40); } ok('reaches the end', S().over && !$('.end').hidden); A.press(60, true); ok('ignores keys after the end', S().over);
   $('.end [data-a=again]').click(); ok('again', !S().over && S().gi === 0 && $('.end').hidden);
@@ -15,9 +15,9 @@ window.checkApp = async () => {
   A.open('elise'); for (let i = 0; i < 20; i++) S().wanted.slice().forEach(p => A.press(p, true)); const bar = S().past.elise.bar; A.leave(); ok('place is remembered', bar > 0 && [...document.querySelectorAll('.song small')][2].textContent === `练到第 ${bar + 1} 小节`); A.open('elise'); ok('place is restored', A.state.sc.bars[bar].s <= S().t + 1e-6 && S().gi > 0); A.leave();
   { /* a tap on the score moves to that bar */ S().pref.mode = 'C'; A.open('ode'); $('.re').click(); A.layout(); A.render(); const v = S().view, c = $('canvas'), r = c.getBoundingClientRect(), x = r.left + v.plan.bars[1].x + 20, e = t => c.dispatchEvent(new PointerEvent(t, { pointerId: 1, clientX: x, clientY: r.top + 100, bubbles: true })); c.setPointerCapture = () => {}; e('pointerdown'); e('pointerup'); ok('tap on a bar', S().t === 4); A.leave(); }
   { /* the App plays by itself and then hands back the same place */
-    S().pref.mode = 'B'; S().pref.speed = 1; A.open('ode'); A.seek(4); const g0 = S().gi; $('.dm').click(); ok('demo starts', S().demo && S().wanted.length === 0 && txt() === 'App 在弹'); step(100, 3); ok('demo presses keys', document.querySelectorAll('.k.ok').length === 3);
-    A.press(61, true); A.press(61); ok('demo ignores other keys', S().slips === 0 && S().bad === null); step(100, 10); ok('demo moves on alone', S().gi > g0); $('.pl').click(); { const t = S().t; step(100, 10); ok('demo pauses', S().t === t); } $('.pl').click();
-    $('.dm').click(); ok('demo off goes back', !S().demo && S().gi === g0 && S().wanted.length === 3); $('.dm').click(); step(100, 400); ok('demo ends by itself', !S().demo && !S().over && S().gi === g0 && S().past.ode.bar === 1); A.leave();
+    S().pref.mode = 'B'; S().pref.speed = 1; A.open('ode'); A.seek(4); const g0 = S().gi; $('.pl').click(); ok('demo starts', S().demo && S().wanted.length === 0 && txt() === 'App 在弹'); step(100, 3); ok('demo presses keys', document.querySelectorAll('.k.ok').length === 3);
+    A.press(61, true); A.press(61); ok('demo ignores other keys', S().slips === 0 && S().bad === null); step(100, 10); ok('demo moves on alone', S().gi > g0); $('.pl').click(); { const g = S().gi; ok('stopped half way, the next key is due', !S().demo && g > g0 && S().wanted.length > 0 && S().sc.groups[g].s >= S().t - 1e-3); A.press(S().wanted[0], true); ok('playing on needs no button', S().gi === g + 1); } A.seek(4);
+    $('.pl').click(); step(100, 400); ok('demo ends by itself and goes back', !S().demo && !S().over && S().gi === g0 && S().past.ode.bar === 1); A.leave();
   }
   { /* the knob is turned, not tapped */
     A.open('ode'); const k = $('.spd'), b = $('.knob').getBoundingClientRect(), X = b.left + b.width / 2, Y = b.top + b.height / 2, e = (t, deg) => k.dispatchEvent(new PointerEvent(t, { pointerId: 1, clientX: X + 40 * Math.cos(deg * Math.PI / 180), clientY: Y + 40 * Math.sin(deg * Math.PI / 180), bubbles: true, cancelable: true })); k.setPointerCapture = () => {}; S().pref.speed = 0.7;

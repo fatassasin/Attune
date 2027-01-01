@@ -25,7 +25,7 @@ const hann = n => Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.co
 class Ear {
   /* cb.hit(pitch, level) a wanted key was struck; cb.wrong(pitch) another key was; cb.heard(pitches) when nothing is wanted */
   constructor(rate, cb = {}) {
-    this.cb = cb; this.tune = {}; this.want = null; this.mask = new Set(); this.gain = 1;
+    this.cb = cb; this.tune = {}; this.now = null; this.want = null; this.mask = new Set(); this.gain = 1;
     const m = this.m = Math.max(1, Math.round(rate / 16000)), fs = this.fs = rate / m, taps = m > 1 ? 10 * m + 1 : 1;
     this.fir = Float64Array.from({ length: taps }, (_, i) => { const x = i - (taps - 1) / 2, c = 0.44 / m; return (x ? Math.sin(2 * Math.PI * c * x) / (Math.PI * x) : 2 * c) * (0.54 + 0.46 * Math.cos(2 * Math.PI * x / taps)); });
     if (m === 1) this.fir[0] = 1;
@@ -34,7 +34,7 @@ class Ear {
     this.fft = makeFft(FFT); this.sfft = makeFft(512); this.swin = hann(512); this.re = new Float64Array(FFT); this.im = new Float64Array(FFT);
     this.bins = Math.min(FFT / 2, Math.ceil(TOP / fs * FFT));
     this.dict = learned[fs] = learned[fs] || PASSES.map(s => this.learn(Math.round(s * fs)));
-    this.hist = []; this.flux = []; this.floor = 1e-4; this.onset = null; this.prev = -1e9; this.level = 0;
+    this.hist = []; this.flux = []; this.floor = 1e-4; this.onsets = []; this.prev = -1e9; this.level = 0;
   }
 
   learn(L) {
@@ -54,6 +54,10 @@ class Ear {
     for (let i = 0; i < K; i++) for (let j = i; j < K; j++) { let s = 0; const a = i * B, b = j * B; for (let k = 0; k < B; k++) s += A[a + k] * A[b + k]; G[i * K + j] = G[j * K + i] = s; }
     return { L, A, G, K, win: hann(L) };
   }
+
+  /* notes that were struck before the one that completed a group do not count for the next group */
+  get want() { return this.wanted; }
+  set want(v) { this.past = { keys: this.wanted || [], till: this.done }; this.wanted = v; this.after = this.now ? this.now.at : -Infinity; }
 
   push(x) {
     const { fir, m } = this, T = fir.length, all = new Float32Array(this.tail.length + x.length);
@@ -83,10 +87,11 @@ class Ear {
     if (c > 3 && v > 5 && v >= q[c - 1] && v >= q[c - 2] && v >= q[c - 3] && v > q[c + 1] && v > q[c + 2]) {
       let mean = 0; for (let i = 0; i < c - 3; i++) mean += q[i]; mean /= Math.max(1, c - 3);
       const at = n - 2 * 128 - 300;
-      if (v > mean * 1.6 + 5 && at - (this.onset ? this.onset.at : this.prev) > 0.055 * this.fs) { if (this.onset) this.prev = this.onset.at; this.onset = { at, pass: 0, found: new Set() }; }
+      if (v > mean * 1.6 + 5 && at - this.prev > 0.055 * this.fs) { this.onsets.push({ at, prev: this.prev, pass: 0, found: new Set() }); this.prev = at; }
     }
-    const o = this.onset;
-    while (this.onset && o.pass < PASSES.length && n >= o.at + this.dict[o.pass].L) { this.analyse(o, o.pass++); if (o.pass === PASSES.length) { this.prev = o.at; this.onset = null; } }
+    /* notes of a rolled chord come faster than one can be judged, so several are followed at once */
+    for (const o of this.onsets) { this.now = o; while (o.pass < PASSES.length && n >= o.at + this.dict[o.pass].L) this.analyse(o, o.pass++); }
+    this.now = null; if (this.onsets.length && this.onsets[0].pass === PASSES.length) this.onsets = this.onsets.filter(o => o.pass < PASSES.length);
   }
 
   spectrum(from, len, win) {
@@ -99,8 +104,8 @@ class Ear {
   off(p) { let s = 0, w = 0.6; for (const q in this.tune) { const g = Math.exp(-(((p - q) / 10) ** 2)); s += g * this.tune[q]; w += g; } return Math.max(-40, Math.min(40, s / w)); }
 
   /* strengths of all 88 keys for the sound that began at `at` */
-  solve(at, d, wanted) {
-    const a = this.spectrum(at, d.L, d.win), lb = Math.round(Math.max(0.045 * this.fs, Math.min(d.L, at - this.prev))), b = this.spectrum(at - lb, lb, lb === d.L ? d.win : hann(lb));
+  solve(at, prev, d, wanted) {
+    const a = this.spectrum(at, d.L, d.win), lb = Math.round(Math.max(0.045 * this.fs, Math.min(d.L, at - prev))), b = this.spectrum(at - lb, lb, lb === d.L ? d.win : hann(lb));
     const B = this.bins, K = d.K, y = new Float64Array(B); let top = 0;
     for (let k = 3; k < B; k++) { const v = a[k] * a[k] - 1.2 * b[k] * b[k]; y[k] = v > 0 ? Math.sqrt(v) : 0; if (y[k] > top) top = y[k]; }
     const cut = Math.max(top * 0.004, this.floor * 0.12); let en = 0;
@@ -118,25 +123,26 @@ class Ear {
     const lam = Float64Array.from({ length: K }, (_, i) => out[i / V | 0] ? 9 : want && want.has(LO + (i / TIMBRE.length | 0)) ? 0.01 : 0.05);
     for (let it = 0; it < 60; it++) { let ch = 0; for (let i = 0; i < K; i++) { const v = Math.max(0, x[i] + c[i] - lam[i]), dx = v - x[i]; if (dx) { x[i] = v; const r = i * K; for (let j = 0; j < K; j++) c[j] -= dx * d.G[r + j]; ch = Math.max(ch, Math.abs(dx)); } } if (ch < 1e-3) break; }
     const s = new Float64Array(N); for (let i = 0; i < K; i++) s[i / TIMBRE.length | 0] += x[i];
-    return { s, top, cents };
+    /* a key struck again while it still sounds can partly cancel itself, so what was ringing is told as well */
+    const rings = p => { const f = 440 * 2 ** ((p - 69 + cents[p - LO] / 100) / 12) * FFT / this.fs, k = Math.round(f); let m = 0; for (let j = Math.max(0, k - 1); j <= Math.min(B - 1, k + 1); j++) m = Math.max(m, b[j]); return m > top * 0.5 && m > this.floor * 3; };
+    return { s, top, cents, rings };
   }
 
-  /* an onset is judged against what was wanted when it began, not against the notes that come after it */
   analyse(o, pass) {
-    if (!pass) o.want = this.want; const want = o.want;
-    const { s, top, cents } = this.solve(o.at, this.dict[pass], want), last = pass === PASSES.length - 1;
+    if (!pass || o.at > this.after) o.want = this.want; const want = o.want;
+    const { s, top, cents, rings } = this.solve(o.at, o.prev, this.dict[pass], want), last = pass === PASSES.length - 1, alone = this.onsets.at(-1) === o;
     let mx = 0, mi = 0; for (let i = 0; i < N; i++) if (s[i] > mx && !this.mask.has(LO + i)) { mx = s[i]; mi = i; }
     if (this.trace) this.trace({ pass, s, top, mx, cents, at: o.at, floor: this.floor });
-    if (top < this.floor * 3 || mx < 0.22) return;
+    if (top < this.floor * 0.8 || mx < 0.22) return;
     if (!want) {
       const got = []; for (let i = 0; i < N; i++) if (s[i] > Math.max(0.17, mx * 0.4) && !this.mask.has(LO + i)) got.push(LO + i);
       if (pass > 0 && got.length && this.cb.heard) this.cb.heard(got, last); return;
     }
     const need = [0.26, 0.2, 0.17][pass]; let best = 0;
-    for (const p of want) { const v = s[p - LO]; if (v > best) best = v; const under = pass && want.some(q => OVER.includes(p - q));
-      if (!o.found.has(p) && (under ? v > 0.03 && v > mx * 0.08 : pass && p >= 79 && want.length > 1 ? v > 0.1 && v > mx * 0.18 : v > need && v > mx * 0.35)) { o.found.add(p); if (this.cb.hit) this.cb.hit(p, v, want); } }
-    if (last) for (const p of o.found) if (p >= SEEK && s[p - LO] > 0.3 && s[p - LO] > mx * 0.6) { const was = this.tune[p]; this.tune[p] = was === undefined ? cents[p - LO] : was * 0.7 + cents[p - LO] * 0.3; }
-    if (last && !o.found.size && mx > 0.35 && mx > best * 2.5 && this.cb.wrong) this.cb.wrong(LO + mi);
+    for (const p of want) { const v = s[p - LO], again = pass && rings(p) && (v > 0.1 && v > mx * 0.25 || [12, 19, 24].includes(LO + mi - p)); if (v > best) best = v; const under = pass && want.some(q => OVER.includes(p - q));
+      if (!o.found.has(p) && (again || (under ? v > 0.03 && v > mx * 0.08 : pass && p >= 79 && want.length > 1 ? v > 0.1 && v > mx * 0.18 : v > need && v > mx * 0.35))) { o.found.add(p); if (this.cb.hit) this.cb.hit(p, v, want); } }
+    if (last && alone) for (const p of o.found) if (p >= SEEK && s[p - LO] > 0.3 && s[p - LO] > mx * 0.6) { const was = this.tune[p]; this.tune[p] = was === undefined ? cents[p - LO] : was * 0.7 + cents[p - LO] * 0.3; }
+    if (last && alone && want === this.want && !o.found.size && mx > 0.35 && mx > best * 2.5 && !(o.at < this.past.till + 0.3 * this.fs && this.past.keys.includes(LO + mi)) && this.cb.wrong) this.cb.wrong(LO + mi);
   }
 }
 if (typeof module !== 'undefined') module.exports = { Ear, LO, HI }; else root.Ear = Ear;

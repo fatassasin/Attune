@@ -58,6 +58,10 @@ for (const timbre of ['real', 'synth']) {
     let ok = 0, all = 0; for (const l of [[48], [48, 55], [45, 52, 57], [36, 48, 52, 55]]) for (let p = 84; p < 108; p += 3) { all++; if (listen([p, ...l].map((q, i) => ({ p: q, t: 0.5 + i * 0.004, v: 0.4 })), () => [p, ...l], 1.1, { ...o, thud: 1, level: 0.1, seed: p }).some(e => e.k === 'hit' && e.p === p)) ok++; }
     score(`${timbre} high key over a left-hand chord`, ok, all, 0.9);
   }
+  { // a chord whose lower notes follow so fast that the first are not judged yet, over keys the pedal still holds
+    let ok = 0, all = 0; for (const [now, roll] of [[[70, 84, 87], [77, 80]], [[78, 89], [80, 85]], [[77, 87], [80, 84]]]) for (const gap of [0.06, 0.075, 0.1]) for (let seed = 0; seed < 4; seed++) { const q = [...now, ...roll], ring = [87, 85].map((p, i) => ({ p, t: 0.2 + i * 0.3, d: 3, v: 0.3 })), ev = listen([...ring, ...now.map(p => ({ p, t: 1, d: 3, v: 0.4 })), ...roll.map((p, i) => ({ p, t: 1 + gap * (i + 1), d: 3, v: 0.35 }))], t => t < 0.9 ? [] : q, 1.8, { ...o, thud: 1, level: 0.12, seed }); all++; if (q.every(p => ev.some(e => e.k === 'hit' && e.p === p))) ok++; }
+    score(`${timbre} rolled high chord heard whole`, ok, all, 0.85);
+  }
   { // free listening names the key
     let ok = 0; for (const p of range) { const ev = listen([{ p, t: 0.5 }], () => null, 1.1, { ...o, seed: p }), h = ev.find(e => e.k === 'heard'); if (h && h.ps.length === 1 && h.ps[0] === p) ok++; else if (verbose) console.log('  free', nm(p), h && h.ps.map(nm).join('+')); }
     score(`${timbre} free listening names one key`, ok, range.length, 0.85);

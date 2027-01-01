@@ -7,7 +7,7 @@ const TH = { t1: { fg: '#eef0f1', line: 'rgba(255,255,255,.13)', r: 8 }, t2: { f
 const SANS = '"SF Pro Display",-apple-system,"PingFang SC","Segoe UI","Noto Sans SC",sans-serif', MUS = '"Apple Symbols","Segoe UI Symbol","Noto Music",serif', SER = 'ui-serif,"Times New Roman",serif';
 const still = matchMedia('(prefers-reduced-motion:reduce)'), near = (a, b) => Math.abs(a - b) < 1e-3, mix = (a, b, q) => a + (b - a) * q;
 let st = null;
-const mine = h => st.hand === 'b' || h === st.hand, due = () => st.sc.groups[st.gi], passed = c => !due() || c.s < due().s - 1e-4, lead = c => due() && near(c.s, due().s);
+const mine = h => st.hand === 'b' || h === st.hand, due = () => st.sc.groups[st.gi], passed = c => !due() || c.s < due().s - 1e-4, lead = c => due() && c.s > due().s - 1e-3 && c.s < due().e + 1e-3;
 const names = c => c.names || (c.names = c.n.map(p => Song.spell(p, st.sc.key).name)), wide = c => c.wide || (c.wide = names(c).reduce((a, n) => a + (n.length > 1 ? 1.5 : 1), 0) * (c.n.length > 1 ? 0.95 : 1));
 
 function box(x, X, Y, w, h, r, c) { x.beginPath(); x.roundRect(X, Y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); x.fillStyle = c; x.fill(); }

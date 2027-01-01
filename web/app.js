@@ -6,7 +6,7 @@ const app = window.webkit && window.webkit.messageHandlers && window.webkit.mess
 const SV = {
   A: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M4 20 12 4l8 16M7 15h10"/></svg>', B: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="4.5" height="10" rx="1.5"/><rect x="9.75" y="9" width="4.5" height="12" rx="1.5"/><rect x="16.5" y="5" width="4.5" height="7" rx="1.5"/></svg>', C: '<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="8" cy="18" rx="4.6" ry="3.4" transform="rotate(-18 8 18)"/><path d="M11 17V3h2.2c.5 3.5 5.3 4.5 4.8 9-1.2-2.5-3.3-3-4.8-3.2V17z"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m15 4-8 8 8 8"/></svg>', re: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 8.5A8 8 0 1 1 4 13M5 3v6h6"/></svg>', pause: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>', play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>',
-  set: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/></svg>', hear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.500v5H8l5 4.500V5L8 9.500z" fill="currentColor"/><path d="M16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg>', mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>' };
+  set: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/></svg>', mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>' };
 const MODES = [['A', '大字'], ['B', '瀑布'], ['C', '乐谱']], isB = p => [1, 3, 6, 8, 10].includes(p % 12), nm = p => Song.spell(p, sc ? sc.key : 0).name + (Math.floor(p / 12) - 1), white = p => Math.floor(p / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][p % 12];
 const modes = `<div class="seg modes" role="group" aria-label="学习方式">${MODES.map(([k, n]) => `<button data-m="${k}">${SV[k]}${n}</button>`).join('')}</div>`;
 
@@ -14,7 +14,7 @@ const modes = `<div class="seg modes" role="group" aria-label="学习方式">${M
 let kept = {}; try { kept = window.__store || JSON.parse(localStorage.attune || '{}'); } catch (e) { kept = {}; }
 const pref = Object.assign({ theme: 't1', mode: 'B', hand: 'b', speed: 0.7, other: false, sense: 1, debug: false }, kept.pref), mineSongs = Array.isArray(kept.songs) ? kept.songs : [], past = kept.past || {}, tune = kept.tune || {};
 let saver; const keep = () => { clearTimeout(saver); saver = setTimeout(flush, 300); }, flush = () => { const data = JSON.stringify({ pref, songs: mineSongs, past, tune }); if (app) tell('save', { data }); else try { localStorage.attune = data; } catch (e) { say('存不下了，请删掉几首曲子'); } };
-addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (song || free) setRun(false); flush(); } });
+addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) { setDemo(false); flush(); } });
 const songs = () => [...Song.OURS, ...mineSongs];
 
 /* ---------- page ---------- */
@@ -23,7 +23,7 @@ document.body.innerHTML = `
 <div class="list"><div class="lab"><span>我的曲子</span><button data-a="edit" hidden>编辑</button></div><div class="songs"></div></div>
 <div class="foot"><button class="imp" data-a="import">导入 MIDI</button><button class="ib try" data-a="free" aria-label="试音">${SV.mic}</button></div></div></main>
 <main id="play" hidden><div class="scr"><div class="con"><div class="info"><button class="ib back" data-a="back" aria-label="返回曲库">${SV.back}</button><button class="lcd" data-a="lcd"><b></b><span class="cnt"></span><span class="ear"><i><u></u><u></u><u></u><u></u><u></u></i><span class="st" aria-live="polite"></span></span></button></div>
-<div class="ctl">${modes}<div class="seg hands" role="group" aria-label="练哪只手"><button data-h="l">左手</button><button data-h="b">双手</button><button data-h="r">右手</button></div><div class="spd" role="slider" tabindex="0" aria-label="速度" aria-valuemin="30" aria-valuemax="120"><i class="knob"></i><span class="spv"></span></div><button class="ib dm" data-a="demo" aria-label="听 App 弹一遍">${SV.hear}<span>示范</span></button><button class="ib re" data-a="again" aria-label="重来">${SV.re}</button><button class="ib pl" data-a="run"></button></div></div>
+<div class="ctl">${modes}<div class="seg hands" role="group" aria-label="练哪只手"><button data-h="l">左手</button><button data-h="b">双手</button><button data-h="r">右手</button></div><div class="spd" role="slider" tabindex="0" aria-label="速度" aria-valuemin="30" aria-valuemax="120"><i class="knob"></i><span class="spv"></span></div><button class="ib re" data-a="again" aria-label="重来">${SV.re}</button><button class="ib pl" data-a="demo"></button></div></div>
 <div class="stage"><canvas></canvas><div class="end" hidden><b>弹完了</b><p></p><div><button class="imp" data-a="again">再来一遍</button><button class="imp quiet" data-a="back">回曲库</button></div></div></div><div class="kb"></div></div></main>
 <dialog id="set"><div class="lab">外观</div><div class="looks"><button data-t="t1"><i class="t1"><u></u><u></u><u></u></i>碳黑</button><button data-t="t2"><i class="t2"><u></u><u></u><u></u></i>玻璃</button></div>
 <div class="lab">听琴的灵敏度</div><div class="seg sense"><button data-s="0.5">低</button><button data-s="1">中</button><button data-s="2">高</button></div><p>弹得轻听不到就调高，旁边吵就调低。</p>
@@ -46,46 +46,45 @@ function addMidi(name, bytes) {
 }
 
 /* ---------- practice ---------- */
-let song = null, sc = null, free = false, t = 0, gi = 0, hits = new Set(), bad = null, badAt = 0, heard = null, heardAt = -1e4, run = true, over = false, slips = 0, wanted = [], glow = new Map(), freeSet = [], dirty = true, view = null, mic = 'off', quietTill = 0, startedAt = 0, demo = false, demoFrom = 0, struck = -1;
+let song = null, sc = null, free = false, t = 0, gi = 0, hits = new Set(), bad = null, badAt = 0, heard = null, heardAt = -1e4, over = false, slips = 0, wanted = [], glow = new Map(), freeSet = [], dirty = true, view = null, mic = 'off', quietTill = 0, startedAt = 0, demo = false, demoFrom = 0, struck = 0;
 const mine = h => pref.hand === 'b' || h === pref.hand, need = g => g ? g.n.filter(n => mine(n.h)) : [];
 /* debug recording: every line carries the position in the recorded sound it belongs to */
 let rec = false, pos = 0, shown = '';
 const log = o => { if (rec) tell('log', { line: JSON.stringify({ n: ear.it ? ear.it.base + ear.it.done * ear.it.m : pos, ...o }) }); };
 const seen = e => o => { if (rec) log({ see: { at: e.base + o.at * e.m, pass: o.pass, top: +o.top.toPrecision(3), floor: +o.floor.toPrecision(3), keys: [...o.s].map((v, i) => [21 + i, +v.toFixed(3), o.cents[i]]).filter(k => k[1] > 0.02).sort((a, b) => b[1] - a[1]).slice(0, 8) } }); };
-const ear = { it: null, make(rate) { const e = new Ear(rate, { hit: (p, v, w) => { log({ hit: p, v: +v.toFixed(3) }); if (w === wanted && run && !over) press(p, true); }, wrong: p => { log({ wrong: p }); if (run && !over && !demo && performance.now() > quietTill) press(p, true); }, heard: (ps, last) => { if (last) log({ heard: ps }); if (free) { ps.forEach(p => { heard = p; }); heardAt = performance.now(); if (last) { freeSet = ps; ui(); } } } }); e.rate = rate; e.base = pos; e.tune = tune; e.trace = seen(e); e.gain = pref.sense; e.want = free ? null : wanted; return this.it = e; } };
+const ear = { it: null, make(rate) { const e = new Ear(rate, { hit: (p, v, w) => { log({ hit: p, v: +v.toFixed(3) }); if (w === wanted && !over) press(p, true); }, wrong: p => { log({ wrong: p }); if (!over && !demo && performance.now() > quietTill) press(p, true); }, heard: (ps, last) => { if (last) log({ heard: ps }); if (free) { ps.forEach(p => { heard = p; }); heardAt = performance.now(); if (last) { freeSet = ps; ui(); } } } }); e.rate = rate; e.base = pos; e.tune = tune; e.trace = seen(e); e.gain = pref.sense; e.want = free ? null : wanted; return this.it = e; } };
 function sound(x, rate) { const e = ear.it && ear.it.rate === rate ? ear.it : ear.make(rate); e.push(x); }
 function aim() { wanted = free ? null : over || demo || !song ? [] : need(sc.groups[gi]).map(n => n.p); if (ear.it) ear.it.want = wanted; log({ want: wanted, gi }); }
 function tone(p, v) { log({ tone: p }); quietTill = performance.now() + 450; if (ear.it) { const e = ear.it; e.mask.add(p); clearTimeout(tone[p]); tone[p] = setTimeout(() => e.mask.delete(p), 700); } if (app) return tell('tone', { p, v }); if (!Web.ac) return; const c = Web.ac, n = c.currentTime, g = c.createGain(); g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(v * 0.3, n + 0.008); g.gain.exponentialRampToValueAtTime(0.0008, n + 1.1); g.connect(c.destination);[['triangle', 1], ['sine', 2]].forEach(([w, m]) => { const o = c.createOscillator(); o.type = w; o.frequency.value = 440 * 2 ** ((p - 69) / 12) * m; o.connect(g); o.start(); o.stop(n + 1.1); }); }
 /* in a chord of four or more, one key the microphone could not make out does not hold the player up */
 function press(p, fromMic) {
   if (!fromMic) tone(p, 0.5); if (demo) return; heard = p; heardAt = performance.now();
-  if (free) { freeSet = [p]; return ui(); } if (over) return; if (!fromMic) run = true;
+  if (free) { freeSet = [p]; return ui(); } if (over) return;
   const g = sc.groups[gi], q = need(g); if (!q.length) return ui();
-  if (q.some(n => n.p === p)) { hits.add(p); bad = null; if (q.every(n => hits.has(n.p))) next(); else if (fromMic && q.length > 3 && hits.size === q.length - 1) { const at = gi; setTimeout(() => { if (song && gi === at && run && !over && hits.size === q.length - 1) { next(); ui(); } }, 350); } }
+  if (q.some(n => n.p === p)) { hits.add(p); bad = null; if (q.every(n => hits.has(n.p))) next(); else if (fromMic && q.length > 3 && hits.size === q.length - 1) { const at = gi; setTimeout(() => { if (song && gi === at && !over && hits.size === q.length - 1) { next(); ui(); } }, 350); } }
   else if (!glow.has(p)) { if (bad !== p) slips++; bad = p; badAt = performance.now(); }
   ui();
 }
 /* the next notes are listened for at once; the keys just played stay down a moment so the player sees they were right */
 function next() { const g = sc.groups[gi], till = performance.now() + 240; need(g).forEach(n => glow.set(n.p, { till, h: n.h })); if (pref.other) g.n.forEach(n => { if (!mine(n.h)) tone(n.p, 0.3); }); gi++; hits.clear(); bad = null; aim(); mark(); }
 function mark() { const g = sc.groups[gi], p = past[song.id] || (past[song.id] = {}), b = g ? Song.barAt(sc, g.s) : 0; if (p.bar !== b) { p.bar = b; keep(); } }
-function seek(b) { t = Math.max(0, Math.min(sc.end, b)); gi = sc.groups.findIndex(g => g.s >= t - 1e-3); if (gi < 0) gi = sc.groups.length - 1; startedAt = Math.max(startedAt, gi); hits.clear(); glow.clear(); bad = null; over = false; if (demo) { struck = gi - 1; demoFrom = t; } aim(); ui(); }
-/* the App plays the song itself, then goes back to where the player was */
-function setDemo(on) {
+function seek(b) { t = Math.max(0, Math.min(sc.end, b)); gi = sc.groups.findIndex(g => g.s >= t - 1e-3); if (gi < 0) gi = sc.groups.length - 1; startedAt = Math.max(startedAt, gi); hits.clear(); glow.clear(); bad = null; over = false; if (demo) { struck = sc.notes.findIndex(n => n.s >= t - 1e-3); if (struck < 0) struck = sc.notes.length; demoFrom = t; } aim(); ui(); }
+/* the App plays the song itself. Stopped half way, the player goes on from there; played to the end, it goes back to where it began */
+function setDemo(on, back) {
   if (!song || on === demo) return; const was = startedAt; if (on && over) seek(0);
-  demo = on; if (on) run = true; seek(on ? t : demoFrom); startedAt = was; ui();
+  demo = on; seek(back ? demoFrom : t); startedAt = was; if (!on) mark();
 }
-function strike(g) {
-  const now = performance.now(), beat = 60000 / (Song.bpmAt(song, g.s) * pref.speed);
-  need(g).forEach(n => { tone(n.p, n.h === 'l' ? 0.24 : 0.34); glow.set(n.p, { till: now + Math.max(90, n.d * beat - 50), h: n.h }); }); if (pref.other) g.n.forEach(n => { if (!mine(n.h)) tone(n.p, 0.2); });
+function strike(n) {
+  if (!mine(n.h)) return pref.other && tone(n.p, 0.2);
+  tone(n.p, n.h === 'l' ? 0.24 : 0.34); glow.set(n.p, { till: performance.now() + Math.max(90, n.d * 60000 / (Song.bpmAt(song, n.s) * pref.speed) - 50), h: n.h });
 }
-function again() { startedAt = 0; slips = 0; heard = null; seek(0); startedAt = 0; run = true; mark(); ui(); }
+function again() { startedAt = 0; slips = 0; heard = null; seek(0); startedAt = 0; mark(); ui(); }
 function finish() { over = true; const p = past[song.id] || (past[song.id] = {}); p.bar = 0; p.done = (p.done || 0) + 1; if (!slips && !startedAt && pref.hand === 'b') p.clean = true; keep(); aim(); $('.end p').textContent = slips ? `弹错 ${slips} 次` : '一个都没弹错'; ui(); }
-function setRun(v) { run = v; ui(); }
 
 function open(id) {
   free = id === null; song = free ? null : songs().find(s => s.id === id); if (!free && !song) return; sc = song ? Song.build(song) : null; if (song) pref.last = id;
   if (sc && ['l', 'r'].includes(pref.hand) && !sc.chords[pref.hand].length) pref.hand = 'b';
-  freeSet = []; heard = null; slips = 0; over = demo = false; run = true; hits.clear(); glow.clear(); view = null; gi = 0; t = 0;
+  freeSet = []; heard = null; slips = 0; over = demo = false; hits.clear(); glow.clear(); view = null; gi = 0; t = 0;
   home.hidden = true; play.hidden = false; play.classList.toggle('free', free); $('.lcd b').textContent = free ? '试音' : song.name; startedAt = 0; if (!free) seek(past[song.id] && past[song.id].bar ? sc.bars[Math.min(past[song.id].bar, sc.bars.length - 1)].s : 0); else aim();
   tell('orient', { land: true }); tell('awake', { on: true }); listen(true); aim(); keep(); layout(); ui();
 }
@@ -113,11 +112,11 @@ function ui() {
     if (o.b.className !== c) o.b.className = c; if (o.b.firstChild.textContent !== x) o.b.firstChild.textContent = x;
   });
   document.body.classList.toggle('miss', bad !== null);
-  $('.st').textContent = demo && run ? 'App 在弹' : mic === 'denied' ? '没有麦克风权限' : over ? '弹完了' : !run ? '已暂停' : bad !== null && left.length ? `听到 ${nm(bad)}，该按 ${nm(left[0].p)}` : free && freeSet.length ? '听到 ' + freeSet.map(nm).join(' ') : heard === null ? (mic === 'on' ? '在听' : '麦克风没开') : '听到 ' + nm(heard); $('.scr', play).classList.toggle('rec', rec);
-  if (rec && view) { const o = { show: [...view.keys].filter(([, k]) => k.b.className.length > 3).map(([p, k]) => p + k.b.className.slice(3)), say: $('.st').textContent, run, demo }, line = JSON.stringify(o); if (line !== shown) { shown = line; log(o); } }
+  $('.st').textContent = demo ? 'App 在弹' : mic === 'denied' ? '没有麦克风权限' : over ? '弹完了' : bad !== null && left.length ? `听到 ${nm(bad)}，该按 ${nm(left[0].p)}` : free && freeSet.length ? '听到 ' + freeSet.map(nm).join(' ') : heard === null ? (mic === 'on' ? '在听' : '麦克风没开') : '听到 ' + nm(heard); $('.scr', play).classList.toggle('rec', rec);
+  if (rec && view) { const o = { show: [...view.keys].filter(([, k]) => k.b.className.length > 3).map(([p, k]) => p + k.b.className.slice(3)), say: $('.st').textContent, demo }, line = JSON.stringify(o); if (line !== shown) { shown = line; log(o); } }
   $('.cnt').textContent = sc ? `第 ${Song.barAt(sc, sc.groups[gi] ? Math.max(0, sc.groups[gi].s) : t) + 1} / ${sc.bars.length} 小节 ` : '';
-  const sp = Math.round(pref.speed * 100); $('.spv').textContent = '速度 ' + sp + '%'; $('.spd').setAttribute('aria-valuenow', sp); $('.spd').setAttribute('aria-valuetext', sp + '%'); $('.knob').style.setProperty('--rot', ((dial ? dial.v : pref.speed) - 0.75) * 300 + 'deg'); $('.dm').setAttribute('aria-pressed', demo);
-  const pl = $('.pl'); pl.setAttribute('aria-label', run ? '暂停' : '继续'); if (pl.dataset.v !== String(run)) { pl.dataset.v = run; pl.innerHTML = run ? SV.pause : SV.play; } $('.end').hidden = !over;
+  const sp = Math.round(pref.speed * 100); $('.spv').textContent = '速度 ' + sp + '%'; $('.spd').setAttribute('aria-valuenow', sp); $('.spd').setAttribute('aria-valuetext', sp + '%'); $('.knob').style.setProperty('--rot', ((dial ? dial.v : pref.speed) - 0.75) * 300 + 'deg');
+  const pl = $('.pl'); pl.setAttribute('aria-label', demo ? '停下' : '让 App 弹'); if (pl.dataset.v !== String(demo)) { pl.dataset.v = demo; pl.innerHTML = demo ? SV.pause : SV.play; } $('.end').hidden = !over;
 }
 function range(P) { /* show the usual keys; widen or move only when the song needs it */
   let lo = P ? 36 : 43, hi = P ? 84 : 72; if (!sc) return P ? [21, 108] : [36, 84]; if (sc.low >= lo && sc.high <= hi) return [lo, hi]; const n = white(hi) - white(lo);
@@ -137,11 +136,11 @@ function render() { const v = view, x = v.x; x.setTransform(v.q, 0, 0, v.q, 0, 0
 let last = performance.now(), dragging = null;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.max(0, Math.min(0.12, (now - last) / 1000)); last = now; if (play.hidden || !view) return; if (stage.clientWidth !== view.w || stage.clientHeight !== view.h) layout();
-  if (demo && run && !dragging) {
+  if (demo && !dragging) {
     t = Math.min(sc.end, t + dt * Song.bpmAt(song, t) / 60 * pref.speed); dirty = true;
-    while (sc.groups[struck + 1] && sc.groups[struck + 1].s <= t + 1e-6) { gi = ++struck; strike(sc.groups[gi]); ui(); }
-    if (t >= sc.end) { setDemo(false); say('该你弹了'); }
-  } else if (song && run && !over && !dragging) {
+    while (sc.notes[struck] && sc.notes[struck].s <= t + 1e-6) { const n = sc.notes[struck++]; gi = n.g; strike(n); ui(); }
+    if (t >= sc.end) { setDemo(false, true); say('该你弹了'); }
+  } else if (song && !over && !dragging) {
     const g = sc.groups[gi], o = t, v = dt * Song.bpmAt(song, t) / 60 * pref.speed, back = gi ? sc.groups[gi - 1].s : 0;
     if (t < back) t = Math.min(back, t + Math.max(v, (back - t) * dt * 16)); else t = Math.min(g ? g.s : sc.end, t + v); if (o !== t) dirty = true;
     if (g && t >= g.s && !need(g).length) { next(); ui(); } if (!g && t >= sc.end) finish();
@@ -161,7 +160,7 @@ document.addEventListener('click', e => {
   if (d.m) { pref.mode = d.m; if (view) view.pg = null; } else if (d.h) { if (sc && d.h !== 'b' && !sc.chords[d.h].length) return say(d.h === 'l' ? '这首曲子没有左手' : '这首曲子没有右手'); pref.hand = d.h; hits.clear(); bad = null; if (sc) aim(); } else if (d.t) { pref.theme = d.t; ui(); layout(); } else if (d.s) { pref.sense = +d.s; if (ear.it) ear.it.gain = pref.sense; }
   else if (d.song) return open(d.song); else if (d.del) { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '确定删除'; return; } const i = mineSongs.findIndex(s => s.id === d.del); if (i >= 0) mineSongs.splice(i, 1); delete past[d.del]; flush(); return drawHome(); }
   else if (a === 'set') dlg.showModal(); else if (a === 'shut') return dlg.close(); else if (a === 'edit') { editing = !editing; return drawHome(); } else if (a === 'import') { if (app) tell('pick'); else $('#file').click(); return; } else if (a === 'free') return open(null); else if (a === 'back') return leave();
-  else if (a === 'demo') return setDemo(!demo); else if (a === 'again') return again(); else if (a === 'run') run = !run; else if (a === 'lcd') { if (mic === 'denied') tell('settings'); return; } else return;
+  else if (a === 'demo') return setDemo(!demo); else if (a === 'again') return again(); else if (a === 'lcd') { if (mic === 'denied') tell('settings'); return; } else return;
   keep(); ui();
 });
 /* the speed knob is turned: the finger goes round its middle, 270 degrees from slowest to fastest */
@@ -175,6 +174,6 @@ $('.dbg').hidden = !app; $('#debug').checked = pref.debug; $('#debug').onchange 
 $('#other').onchange = e => { pref.other = e.target.checked; keep(); }; $('#file').onchange = async e => { const f = e.target.files[0]; if (f) addMidi(f.name, new Uint8Array(await f.arrayBuffer())); e.target.value = ''; };
 /* while an iPhone turns, sizes and safe areas arrive a little after the resize event */
 let late; const resized = () => { layout(); clearTimeout(late); late = setTimeout(layout, 400); }; addEventListener('resize', resized); new ResizeObserver(resized).observe(document.documentElement);
-window.Attune = { get state() { return { t, gi, hits, bad, run, over, slips, demo, glow, tune, sc, song, free, wanted, view, pref, mic, past }; }, open, leave, setDemo, press, seek, sound, addMidi, layout, ui, render, frame };
+window.Attune = { get state() { return { t, gi, hits, bad, over, slips, demo, glow, tune, sc, song, free, wanted, view, pref, mic, past }; }, open, leave, setDemo, press, seek, sound, addMidi, layout, ui, render, frame };
 drawHome(); ui(); layout(); requestAnimationFrame(frame); tell('ready');
 })();
