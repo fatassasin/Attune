@@ -1,11 +1,13 @@
 // How well the listener hears struck keys. Run: node tests/ear.test.js
-const { Ear } = require('../web/ear.js'), { loadPiano, render, synth, room, rng } = require('./piano.js');
+const { Ear } = require('../web/ear.js'), { loadPiano, render, synth, knock, room, rng } = require('./piano.js');
 const piano = loadPiano(), verbose = process.argv.includes('-v');
 const NM = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], nm = p => NM[p % 12] + (Math.floor(p / 12) - 1);
 
 // Plays `notes`; `want(time)` is what the app expects. Returns events with their time.
-function listen(notes, want, seconds, { timbre, seed = 1, rate = 48000, echo, noise, level = 0.3 }) {
-  const rand = rng(seed), dry = timbre === 'synth' ? synth(notes, seconds, rand, rate) : render(piano, notes, seconds, rate);
+function listen(notes, want, seconds, { timbre, seed = 1, rate = 48000, echo, noise, level = 0.3, cents = 0, thud = 0 }) {
+  /* a piano that is off by `cents` is the same sound played a little faster or slower */
+  const rand = rng(seed), k = 2 ** (cents / 1200), ns = notes.map(n => ({ ...n, t: n.t * k })), dry = timbre === 'synth' ? synth(ns, seconds * k, rand, rate / k) : render(piano, ns, seconds * k, rate / k);
+  if (thud) knock(dry, notes, rand, thud, rate);
   const wet = room(dry.map(v => v * level), rand, { rate, echo, noise }), ev = [];
   let now = 0;
   const ear = new Ear(rate, { hit: p => ev.push({ t: now, k: 'hit', p }), wrong: p => ev.push({ t: now, k: 'wrong', p }), heard: (ps, last) => last && ev.push({ t: now, k: 'heard', ps }) });
@@ -46,6 +48,15 @@ for (const timbre of ['real', 'synth']) {
       due.forEach(d => d.ps.forEach(p => { all++; if (ev.some(e => e.k === 'hit' && e.p === p && e.t > d.t && e.t < d.t + gap + 0.05)) ok++; })); wrong += ev.filter(e => e.k === 'wrong').length;
     }
     score(`${timbre} tune with pedal`, ok, all, 0.9, `false "wrong key" ${wrong}`);
+  }
+  for (const cents of [-35, 0, 35]) { // a quiet piano out of tune, with the thud of its keys: C3 to B7
+    let ok = 0, no = 0, all = 0; const t = { ...o, cents, thud: 1, level: 0.1 };
+    for (let p = 48; p < 108; p += 2) { all++; if (listen([{ p, t: 0.5, v: 0.4 }], () => [p], 1.1, { ...t, seed: p }).some(e => e.k === 'hit')) ok++; if (!listen([{ p: p + (p % 4 ? 1 : -1), t: 0.5, v: 0.4 }], () => [p], 1.1, { ...t, seed: p }).some(e => e.k === 'hit')) no++; }
+    score(`${timbre} piano off by ${cents} cents, keys heard`, ok, all, 0.97); score(`${timbre} piano off by ${cents} cents, next key refused`, no, all, 0.95);
+  }
+  { // C6 to B7 struck together with the left hand
+    let ok = 0, all = 0; for (const l of [[48], [48, 55], [45, 52, 57], [36, 48, 52, 55]]) for (let p = 84; p < 108; p += 3) { all++; if (listen([p, ...l].map((q, i) => ({ p: q, t: 0.5 + i * 0.004, v: 0.4 })), () => [p, ...l], 1.1, { ...o, thud: 1, level: 0.1, seed: p }).some(e => e.k === 'hit' && e.p === p)) ok++; }
+    score(`${timbre} high key over a left-hand chord`, ok, all, 0.9);
   }
   { // free listening names the key
     let ok = 0; for (const p of range) { const ev = listen([{ p, t: 0.5 }], () => null, 1.1, { ...o, seed: p }), h = ev.find(e => e.k === 'heard'); if (h && h.ps.length === 1 && h.ps[0] === p) ok++; else if (verbose) console.log('  free', nm(p), h && h.ps.map(nm).join('+')); }

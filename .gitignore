@@ -3,3 +3,4 @@ tests/midi/
 build/
 *.ipa
 ios/*.xcodeproj
+__pycache__/

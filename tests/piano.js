@@ -85,6 +85,21 @@ function synth(notes, seconds, rand, rate = 48000) {
   return out;
 }
 
+// The thud of key, hammer and case under a note: as loud for high keys as for low ones, so it covers the high ones.
+function knock(out, notes, rand, loud, rate = 48000) {
+  for (const { p, t, v = 0.5 } of notes) {
+    const from = Math.round(t * rate), modes = [95, 140, 210, 320, 450, 640, 880, 1250].map(f => [f * (0.9 + rand() * 0.2), (0.3 + rand()) * (f / 95) ** -0.5, rand() * 6.28, 0.012 + 0.05 * rand() * (95 / f) ** 0.4]);
+    let lp = 0;
+    for (let i = from; i < out.length && i < from + rate * 0.3; i++) {
+      const s = (i - from) / rate; lp += 0.3 * (rand() - 0.5 - lp);
+      let y = lp * 2 * Math.exp(-s / 0.008);
+      for (const [f, a, ph, tau] of modes) y += a * Math.exp(-s / tau) * Math.sin(6.2832 * f * s + ph);
+      out[i] += (0.3 + 0.7 * v) * loud * 0.12 * Math.min(1, s / 0.001) * y;
+    }
+  }
+  return out;
+}
+
 // Room echo plus background noise, at levels a tablet mic would pick up.
 function room(x, rand, { echo = 0.25, noise = 0.0015, rate = 48000 } = {}) {
   const y = Float32Array.from(x);
@@ -99,4 +114,4 @@ function room(x, rand, { echo = 0.25, noise = 0.0015, rate = 48000 } = {}) {
 
 const rng = seed => () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
-module.exports = { loadPiano, render, synth, room, rng };
+module.exports = { loadPiano, render, synth, knock, room, rng };

@@ -7,6 +7,9 @@ const LO = 21, HI = 108, N = HI - LO + 1, FFT = 4096, TOP = 4800, PASSES = [0.09
 const TIMBRE = [[1.15, 0.00015], [0.35, 0.0003]], learned = {};
 /* a key this far above another wanted key is mostly hidden inside its overtones, so less proof is asked of it */
 const OVER = [12, 19, 24, 28, 31, 34, 36];
+/* Few pianos are exactly in tune, and the same error is more hertz the higher the key. Keys from SEEK up are looked
+   for at every offset in CENTS; the offsets found are remembered in `tune` and used for the keys around them. */
+const SEEK = 40, STEP = 10, CENTS = Array.from({ length: 11 }, (_, i) => (i - 5) * STEP);
 
 function makeFft(n) {
   const cos = new Float64Array(n / 2), sin = new Float64Array(n / 2), rev = new Uint32Array(n), bits = Math.log2(n);
@@ -22,7 +25,7 @@ const hann = n => Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.co
 class Ear {
   /* cb.hit(pitch, level) a wanted key was struck; cb.wrong(pitch) another key was; cb.heard(pitches) when nothing is wanted */
   constructor(rate, cb = {}) {
-    this.cb = cb; this.want = null; this.mask = new Set(); this.gain = 1;
+    this.cb = cb; this.tune = {}; this.want = null; this.mask = new Set(); this.gain = 1;
     const m = this.m = Math.max(1, Math.round(rate / 16000)), fs = this.fs = rate / m, taps = m > 1 ? 10 * m + 1 : 1;
     this.fir = Float64Array.from({ length: taps }, (_, i) => { const x = i - (taps - 1) / 2, c = 0.44 / m; return (x ? Math.sin(2 * Math.PI * c * x) / (Math.PI * x) : 2 * c) * (0.54 + 0.46 * Math.cos(2 * Math.PI * x / taps)); });
     if (m === 1) this.fir[0] = 1;
@@ -92,6 +95,9 @@ class Ear {
     this.fft(re, im); const out = new Float64Array(this.bins); for (let k = 0; k < this.bins; k++) out[k] = 2 * Math.hypot(re[k], im[k]) / s; return out;
   }
 
+  /* how many cents the piano is off around key p */
+  off(p) { let s = 0, w = 0.6; for (const q in this.tune) { const g = Math.exp(-(((p - q) / 10) ** 2)); s += g * this.tune[q]; w += g; } return Math.max(-40, Math.min(40, s / w)); }
+
   /* strengths of all 88 keys for the sound that began at `at` */
   solve(at, d, wanted) {
     const a = this.spectrum(at, d.L, d.win), lb = Math.round(Math.max(0.045 * this.fs, Math.min(d.L, at - this.prev))), b = this.spectrum(at - lb, lb, lb === d.L ? d.win : hann(lb));
@@ -100,28 +106,36 @@ class Ear {
     const cut = Math.max(top * 0.004, this.floor * 0.12); let en = 0;
     for (let k = 0; k < B; k++) { y[k] = y[k] > cut ? y[k] ** POW : 0; en += y[k] * y[k]; }
     const x = new Float64Array(K), c = new Float64Array(K), want = wanted && new Set(wanted), norm = Math.sqrt(en) || 1;
-    for (let i = 0; i < K; i++) { let s = 0; const r = i * B; for (let k = 0; k < B; k++) if (y[k]) s += d.A[r + k] * y[k]; c[i] = s / norm; }
-    const lam = Float64Array.from({ length: K }, (_, i) => want && want.has(LO + (i / TIMBRE.length | 0)) ? 0.01 : 0.05);
+    const bent = CENTS.map(z => { if (!z) return y; const o = new Float64Array(B), q = 2 ** (z / 1200); for (let k = 3; k < B; k++) { const u = k * q, j = Math.floor(u); if (j + 1 < B) o[k] = y[j] + (y[j + 1] - y[j]) * (u - j); } return o; });
+    const fit = (i, y) => { let s = 0; const r = i * B; for (let k = 3; k < B; k++) if (y[k]) s += d.A[r + k] * y[k]; return s / norm; }, cents = new Float64Array(N), like = new Float64Array(N), V = TIMBRE.length;
+    for (let i = 0; i < N; i++) {
+      const off = this.off(LO + i), home = Math.round(off / STEP) + 5; let z = home;
+      if (LO + i >= SEEK) { let m = -1; CENTS.forEach((ct, j) => { const v = fit(i * V, bent[j]) * (1 - Math.abs(ct - off) * 0.003); if (v > m) { m = v; z = j; } }); like[i] = m; }
+      cents[i] = CENTS[z]; for (let v = 0; v < V; v++) c[i * V + v] = fit(i * V + v, bent[z]);
+    }
+    /* two keys bent towards each other until they meet are one sound: only the better match stays */
+    const out = new Uint8Array(N); for (let i = 1; i < N; i++) if (like[i] && like[i - 1] && 100 + cents[i] - cents[i - 1] < 75) out[like[i] > like[i - 1] ? i - 1 : i] = 1;
+    const lam = Float64Array.from({ length: K }, (_, i) => out[i / V | 0] ? 9 : want && want.has(LO + (i / TIMBRE.length | 0)) ? 0.01 : 0.05);
     for (let it = 0; it < 60; it++) { let ch = 0; for (let i = 0; i < K; i++) { const v = Math.max(0, x[i] + c[i] - lam[i]), dx = v - x[i]; if (dx) { x[i] = v; const r = i * K; for (let j = 0; j < K; j++) c[j] -= dx * d.G[r + j]; ch = Math.max(ch, Math.abs(dx)); } } if (ch < 1e-3) break; }
     const s = new Float64Array(N); for (let i = 0; i < K; i++) s[i / TIMBRE.length | 0] += x[i];
-    return { s, top };
+    return { s, top, cents };
   }
 
   /* an onset is judged against what was wanted when it began, not against the notes that come after it */
   analyse(o, pass) {
     if (!pass) o.want = this.want; const want = o.want;
-    const { s, top } = this.solve(o.at, this.dict[pass], want), last = pass === PASSES.length - 1;
-    if (top < this.floor * 3) return;
+    const { s, top, cents } = this.solve(o.at, this.dict[pass], want), last = pass === PASSES.length - 1;
     let mx = 0, mi = 0; for (let i = 0; i < N; i++) if (s[i] > mx && !this.mask.has(LO + i)) { mx = s[i]; mi = i; }
-    if (mx < 0.22) return;
-    if (this.trace) this.trace({ pass, s, top, mx, p: LO + mi });
+    if (this.trace) this.trace({ pass, s, top, mx, cents, at: o.at, floor: this.floor });
+    if (top < this.floor * 3 || mx < 0.22) return;
     if (!want) {
       const got = []; for (let i = 0; i < N; i++) if (s[i] > Math.max(0.17, mx * 0.4) && !this.mask.has(LO + i)) got.push(LO + i);
       if (pass > 0 && got.length && this.cb.heard) this.cb.heard(got, last); return;
     }
     const need = [0.26, 0.2, 0.17][pass]; let best = 0;
     for (const p of want) { const v = s[p - LO]; if (v > best) best = v; const under = pass && want.some(q => OVER.includes(p - q));
-      if (!o.found.has(p) && (under ? v > 0.03 && v > mx * 0.08 : v > need && v > mx * 0.35)) { o.found.add(p); if (this.cb.hit) this.cb.hit(p, v, want); } }
+      if (!o.found.has(p) && (under ? v > 0.03 && v > mx * 0.08 : pass && p >= 79 && want.length > 1 ? v > 0.1 && v > mx * 0.18 : v > need && v > mx * 0.35)) { o.found.add(p); if (this.cb.hit) this.cb.hit(p, v, want); } }
+    if (last) for (const p of o.found) if (p >= SEEK && s[p - LO] > 0.3 && s[p - LO] > mx * 0.6) { const was = this.tune[p]; this.tune[p] = was === undefined ? cents[p - LO] : was * 0.7 + cents[p - LO] * 0.3; }
     if (last && !o.found.size && mx > 0.35 && mx > best * 2.5 && this.cb.wrong) this.cb.wrong(LO + mi);
   }
 }

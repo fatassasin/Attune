@@ -6,8 +6,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "2"
     TARGETED_DEVICE_FAMILY: "1,2"
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 targets:
@@ -29,7 +29,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: zh-Hans
-        NSMicrophoneUsageDescription: 用麦克风听你弹的琴，好判断按对了没有。声音只在这台设备上处理，不会保存或上传。
+        NSMicrophoneUsageDescription: 用麦克风听你弹的琴，好判断按对了没有。声音只在这台设备上处理，不会上传；打开调试记录时才会存在这台设备里。
+        UIFileSharingEnabled: true
         UILaunchScreen:
           UIColorName: Launch
         UIRequiresFullScreen: true

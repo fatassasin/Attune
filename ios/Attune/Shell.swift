@@ -6,6 +6,8 @@ import WebKit
 /// the microphone, piano tones, files, saved data and screen orientation.
 final class Shell: UIViewController, WKScriptMessageHandler, WKNavigationDelegate, UIDocumentPickerDelegate {
     let sound = Sound()
+    private let takes = Takes()
+    private let click = UISelectionFeedbackGenerator()
     private var web: WKWebView!
     private var ready = false
     private var waiting: [(String, Data)] = []
@@ -41,7 +43,11 @@ final class Shell: UIViewController, WKScriptMessageHandler, WKNavigationDelegat
         web.isInspectable = true
         #endif
         view.addSubview(web)
-        sound.onSound = { [weak self] in self?.run("fromApp.pcm('\($0)',\($1))") }
+        sound.onSound = { [weak self] data, rate in
+            guard let self else { return }
+            let at = self.takes.add(data, rate: rate)
+            self.run("fromApp.pcm('\(data.base64EncodedString())',\(rate),\(at))")
+        }
         sound.onState = { [weak self] in self?.run("fromApp.mic('\($0)')") }
         load()
     }
@@ -62,6 +68,7 @@ final class Shell: UIViewController, WKScriptMessageHandler, WKNavigationDelegat
     /// iOS may end the page's process when memory is short; start it again rather than leave a blank screen.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         sound.listen(false)
+        takes.stop()
         load()
     }
 
@@ -86,6 +93,9 @@ final class Shell: UIViewController, WKScriptMessageHandler, WKNavigationDelegat
             #endif
         case "mic": sound.listen(body["on"] as? Bool ?? false)
         case "tone": if let pitch = body["p"] as? Int { sound.play(pitch, level: Float(body["v"] as? Double ?? 0.4)) }
+        case "take": if body["on"] as? Bool ?? false { takes.start(body["line"] as? String ?? "{}") } else { takes.stop() }
+        case "log": if let line = body["line"] as? String { takes.log(line) }
+        case "tick": click.selectionChanged()
         case "save": if let text = body["data"] as? String { try? Data(text.utf8).write(to: store, options: .atomic) }
         case "orient": landscape = body["land"] as? Bool ?? false
         case "awake": UIApplication.shared.isIdleTimerDisabled = body["on"] as? Bool ?? false

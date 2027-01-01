@@ -2,8 +2,8 @@ import AVFoundation
 
 /// Microphone in, piano tones out. All methods are called on the main thread.
 final class Sound {
-    /// 16-bit mono samples as base64, and their sample rate.
-    var onSound: ((String, Int) -> Void)?
+    /// 16-bit mono samples, and their sample rate.
+    var onSound: ((Data, Int) -> Void)?
     /// "on", "off" or "denied".
     var onState: ((String) -> Void)?
 
@@ -65,7 +65,7 @@ final class Sound {
             try? session.setPreferredIOBufferDuration(0.01)
             try session.setActive(true)
             engine = AVAudioEngine()
-            voices = (0..<10).map { _ in AVAudioPlayerNode() }
+            voices = (0..<16).map { _ in AVAudioPlayerNode() }
             voices.forEach {
                 engine.attach($0)
                 engine.connect($0, to: engine.mainMixerNode, format: toneFormat)
@@ -90,8 +90,8 @@ final class Sound {
             guard let samples = buffer.floatChannelData?[0] else { return }
             var pcm = [Int16](repeating: 0, count: Int(buffer.frameLength))
             for i in pcm.indices { pcm[i] = samples[i].isFinite ? Int16(max(-1, min(1, samples[i])) * 32767) : 0 }
-            let text = pcm.withUnsafeBytes { Data($0).base64EncodedString() }
-            DispatchQueue.main.async { self?.onSound?(text, rate) }
+            let data = pcm.withUnsafeBytes { Data($0) }
+            DispatchQueue.main.async { self?.onSound?(data, rate) }
         }
     }
 
@@ -107,7 +107,7 @@ final class Sound {
 
     /// A plain piano-like tone: overtones that fade faster the higher they are.
     private func make(_ pitch: Int) -> AVAudioPCMBuffer {
-        let rate = toneFormat.sampleRate, count = Int(rate * 1.6)
+        let rate = toneFormat.sampleRate, count = Int(rate * 2.4)
         let buffer = AVAudioPCMBuffer(pcmFormat: toneFormat, frameCapacity: AVAudioFrameCount(count))!
         buffer.frameLength = AVAudioFrameCount(count)
         let out = buffer.floatChannelData![0], base = 440 * pow(2, Double(pitch - 69) / 12)
@@ -119,7 +119,7 @@ final class Sound {
             for i in 0..<count { out[i] += Float(loud * sin(step * Double(i)) * exp(-fade * Double(i))) }
         }
         for i in 0..<count {
-            let edge = min(1, Double(i) / (rate * 0.003), Double(count - i) / (rate * 0.05))
+            let edge = min(1, Double(i) / (rate * 0.003), Double(count - i) / (rate * 0.3))
             out[i] *= Float(edge)
         }
         return buffer
