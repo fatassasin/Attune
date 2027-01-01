@@ -13,7 +13,7 @@
       "bundleIdentifier": "com.attune.piano",
       "developerName": "fatassasin",
       "subtitle": "听你弹琴，告诉你下一个键在哪。",
-      "localizedDescription": "把 iPad 或 iPhone 放在钢琴旁边，Attune 用麦克风听你弹，在屏幕琴键上显示该按的键，弹对了才往下走。\n\n三种学习方式：大字、瀑布、乐谱。两套外观：碳黑、玻璃。可以导入自己的 MIDI，也可以只练一只手。\n\n声音只在设备上处理，不保存、不上传。",
+      "localizedDescription": "把 iPad 或 iPhone 放在钢琴旁边，Attune 用麦克风听你弹，在屏幕琴键上显示该按的键，弹对了才往下走。\n\n三种学习方式：大字、瀑布、乐谱。两套外观：碳黑、玻璃。可以导入自己的 MIDI，也可以只练一只手。\n\n声音只在设备上处理，不上传；打开调试记录时才会存在设备里。",
       "iconURL": "https://raw.githubusercontent.com/fatassasin/Attune/main/store/icon.png",
       "tintColor": "#3C4043",
       "category": "entertainment",
@@ -50,6 +50,15 @@
       },
       "versions": [
         {
+          "version": "0.2.0",
+          "buildVersion": "2",
+          "date": "2027-01-01T09:41:10Z",
+          "localizedDescription": "0.2.0\n\n- 高音听得更准：琴没调准、和左手一起按的时候，C6 以上也能听出来。Attune 会记住你这台琴偏了多少。\n- 新增“示范”：App 自己弹给你听，弹完回到你刚才的位置。\n- 速度旋钮改成用手指转。\n- 设置里新增“调试记录”：把麦克风的声音和显示的键存在设备里，方便找出听不准的地方。",
+          "downloadURL": "https://github.com/fatassasin/Attune/releases/download/v0.2.0-2/Attune.ipa",
+          "size": 250335,
+          "minOSVersion": "16.4"
+        },
+        {
           "version": "0.1.0",
           "buildVersion": "1",
           "date": "2027-01-01T08:42:30Z",
@@ -62,7 +71,7 @@
       "appPermissions": {
         "entitlements": [],
         "privacy": {
-          "NSMicrophoneUsageDescription": "用麦克风听你弹的琴，好判断按对了没有。声音只在这台设备上处理，不会保存或上传。"
+          "NSMicrophoneUsageDescription": "用麦克风听你弹的琴，好判断按对了没有。声音只在这台设备上处理，不会上传；打开调试记录时才会存在这台设备里。"
         }
       }
     }
